@@ -1,0 +1,926 @@
+{% extends "base.html" %}
+
+{% block title %}审批日报详情{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 强制刷新样式 - 2025-12-27 23:35 - 修复布局问题 */
+    body {
+        background-color: #f8f9fa !important;
+    }
+    
+    .report-content {
+            min-height: 200px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #e9ecef;
+        }
+    
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    
+    .attachment-item {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        margin-bottom: 8px;
+        background-color: #ffffff;
+    }
+    
+    .attachment-item i {
+        margin-right: 10px;
+        font-size: 18px;
+    }
+    
+    .approval-form {
+        background-color: #ffffff;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 20px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .workflow-info {
+        background-color: #ffffff;
+        border-left: 4px solid #2196f3;
+        padding: 15px;
+        border-radius: 0 8px 8px 0;
+        margin-bottom: 20px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .project-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        background-color: #e9ecef;
+        color: #495057;
+    }
+    
+    /* 流程图样式 - 简化版 */
+    .approval-flowchart {
+            position: relative;
+            padding: 40px 20px;
+            margin: 20px 0;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e9ecef;
+        }
+    
+    .flowchart-container {
+        display: flex;
+        justify-content: space-around;
+        align-items: flex-start;
+        position: relative;
+        padding: 20px 0;
+        width: 100%;
+    }
+    
+    .flowchart-line {
+        position: absolute;
+        top: 60px;
+        left: 10%;
+        right: 10%;
+        height: 3px;
+        background: #e9ecef;
+        z-index: 1;
+    }
+    
+    .flowchart-progress {
+        position: absolute;
+        top: 60px;
+        left: 10%;
+        height: 3px;
+        background: #28a745;
+        z-index: 2;
+        transition: width 1s ease;
+    }
+    
+    .flowchart-node {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 150px;
+    }
+    
+    .node-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+        margin-bottom: 15px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .node-icon.completed {
+        background: #28a745;
+    }
+    
+    .node-icon.current {
+        background: #007bff;
+        animation: pulse 2s infinite;
+    }
+    
+    .node-icon.pending {
+        background: #6c757d;
+    }
+    
+    .node-title {
+        font-weight: 600;
+        margin-bottom: 10px;
+        text-align: center;
+        font-size: 14px;
+        color: #333;
+    }
+    
+    .node-info {
+        text-align: center;
+        font-size: 12px;
+        color: #666;
+        width: 100%;
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .node-user {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    
+    .node-user-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        margin-bottom: 5px;
+        object-fit: cover;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .node-user-avatar.placeholder {
+        background: #e9ecef;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6c757d;
+        font-weight: 600;
+    }
+    
+    .node-user-name {
+        font-size: 12px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 2px;
+    }
+    
+    .node-user-username {
+        font-size: 10px;
+        color: #999;
+    }
+    
+    .approval-time {
+        font-size: 10px;
+        color: #666;
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1px solid #e9ecef;
+        width: 100%;
+    }
+    
+    .approval-notes {
+        font-size: 10px;
+        color: #666;
+        margin-top: 5px;
+        padding: 5px;
+        background: #f1f3f4;
+        border-radius: 4px;
+        max-width: 100%;
+        word-wrap: break-word;
+        text-align: left;
+    }
+    
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7);
+        }
+        70% {
+            box-shadow: 0 0 0 10px rgba(0, 123, 255, 0);
+        }
+        100% {
+            box-shadow: 0 0 0 0 rgba(0, 123, 255, 0);
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .flowchart-container {
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .flowchart-line {
+            display: none;
+        }
+        
+        .flowchart-progress {
+            display: none;
+        }
+        
+        .flowchart-node {
+            margin-bottom: 20px;
+            width: 200px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="h3 mb-0">
+                    <i class="bi bi-clipboard-check me-2 text-primary"></i>审批日报详情
+                </h2>
+                <div>
+                    <a href="{{ url_for('approval.approval_list') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>返回列表
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 工作流提示 -->
+            <div class="workflow-info">
+                <h6 class="mb-2"><i class="bi bi-info-circle me-2"></i>审批步骤说明</h6>
+                <div class="small">
+                    {% if report.user.role == '实习生' %}
+                    当前日报的审批流程为：<strong>导师审批 → 项目经理审批 → 父项目项目经理审批（如有）→ 部门负责人审批</strong>
+                    {% elif report.user.role == '实施顾问' %}
+                    当前日报的审批流程为：<strong>项目经理审批 → 父项目项目经理审批（如有）→ 部门负责人审批</strong>
+                    {% elif report.user.role == '项目经理' %}
+                    当前日报的审批流程为：<strong>项目群经理审批 → 部门负责人审批</strong>
+                    {% elif report.user.role == '超级管理员' %}
+                    当前日报将由您直接审批
+                    {% else %}
+                    当前日报的审批流程为：<strong>部门负责人审批</strong>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 日报基本信息 -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            {% if report.user.avatar %}
+                            <img src="{{ report.user.avatar }}" alt="{{ report.user.username }}" class="user-avatar me-3">
+                            {% else %}
+                            <div class="user-avatar bg-primary text-white d-flex align-items-center justify-content-center me-3">
+                                {{ report.user.username[0].upper() }}
+                            </div>
+                            {% endif %}
+                            <div>
+                                <div class="fw-semibold">{{ report.user.username }}</div>
+                                <div class="small text-muted">{{ report.user.role }} · {{ report.user.department.name if report.user.department else '' }}</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-semibold">{{ report.date }}</div>
+                            <div class="small text-muted">提交时间: {{ report.created_at.strftime('%H:%M') if report.created_at else '' }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if report.project %}
+                    <div class="mb-3">
+                        <span class="project-badge">{{ report.project.name }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-4">
+                        <h6 class="fw-semibold mb-3">今日工作内容</h6>
+                        <div class="report-content">
+                            {{ report.content|safe }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h6 class="fw-semibold mb-3">明日工作计划</h6>
+                        <div class="report-content">
+                            {{ report.plan|safe if report.plan else '暂无计划' }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h6 class="fw-semibold mb-3">工作总结与问题</h6>
+                        <div class="report-content">
+                            {{ report.summary if report.summary else '暂无总结' }}
+                        </div>
+                    </div>
+                    
+                    {% if report.attachments %}
+                    <div class="mb-4">
+                        <h6 class="fw-semibold mb-3">附件</h6>
+                        {% for attachment in report.attachments %}
+                        <div class="attachment-item">
+                            <i class="bi bi-file-earmark"></i>
+                            <div class="flex-grow-1">
+                                <div>{{ attachment.filename }}</div>
+                                <small class="text-muted">{{ attachment.path }}</small>
+                            </div>
+                            <a href="{{ attachment.path }}" class="btn btn-sm btn-outline-primary" download>
+                                <i class="bi bi-download"></i> 下载
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 审批进度 -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0">审批进度</h6>
+                </div>
+                <div class="card-body">
+                    <div class="approval-flowchart">
+                        <div class="flowchart-container">
+                            <!-- 进度条背景线 -->
+                            <div class="flowchart-line"></div>
+                            
+                            <!-- 进度条 -->
+                            {% set completed_steps = 0 %}
+                            {% set total_steps = 0 %}
+                            
+                            {% if report.user.role == '实习生' %}
+                                {% if report.mentor_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                {% if report.pm_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                {% if report.project and report.project.parent and report.project.parent.project_manager %}
+                                    {% if report.ppm_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                    {% set total_steps = 4 %}
+                                {% else %}
+                                    {% set total_steps = 3 %}
+                                {% endif %}
+                                {% if report.id_approved_at or report.final_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                            {% elif report.user.role == '实施顾问' %}
+                                {% if report.pm_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                {% if report.project and report.project.parent and report.project.parent.project_manager %}
+                                    {% if report.ppm_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                    {% set total_steps = 3 %}
+                                {% else %}
+                                    {% set total_steps = 2 %}
+                                {% endif %}
+                                {% if report.id_approved_at or report.final_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                            {% elif report.user.role == '项目经理' %}
+                                {% if report.pgm_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                {% if report.id_approved_at or report.final_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                {% set total_steps = 2 %}
+                            {% elif report.user.role == '超级管理员' %}
+                                {% if report.final_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                {% set total_steps = 1 %}
+                            {% else %}
+                                {% if report.id_approved_at or report.final_approved_at %}{% set completed_steps = completed_steps + 1 %}{% endif %}
+                                {% set total_steps = 1 %}
+                            {% endif %}
+                            
+                            {% if total_steps > 0 %}
+                            {% set progress_width = (completed_steps / total_steps * 100) %}
+                            <div class="flowchart-progress" style="width: {{ progress_width }}%;"></div>
+                            {% endif %}
+                            
+                            <!-- 动态审批流程节点 -->
+                            {% if report.user.role == '实习生' %}
+                            <!-- 导师审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.mentor_approved_at %}completed{% elif approval_step == 'mentor' %}current{% else %}pending{% endif %}">
+                                    {% if report.mentor_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-person"></i>{% endif %}
+                                </div>
+                                <div class="node-title">导师审批</div>
+                                <div class="node-info">
+                                    {% if report.mentor %}
+                                    <div class="node-user">
+                                        {% if report.mentor.avatar %}
+                                        <img src="{{ report.mentor.avatar }}" alt="{{ report.mentor.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.mentor.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.mentor.real_name or report.mentor.username }}</div>
+                                        <div class="node-user-username">@{{ report.mentor.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配导师</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.mentor_approved_at %}
+                                    <div class="approval-time">{{ report.mentor_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.mentor_approval_notes %}
+                                    <div class="approval-notes">{{ report.mentor_approval_notes }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- 项目经理审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.pm_approved_at %}completed{% elif approval_step == 'pm' %}current{% else %}pending{% endif %}">
+                                    {% if report.pm_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-briefcase"></i>{% endif %}
+                                </div>
+                                <div class="node-title">项目经理审批</div>
+                                <div class="node-info">
+                                    {% if report.project and report.project.project_manager %}
+                                    <div class="node-user">
+                                        {% if report.project.project_manager.avatar %}
+                                        <img src="{{ report.project.project_manager.avatar }}" alt="{{ report.project.project_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.project.project_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.project.project_manager.real_name or report.project.project_manager.username }}</div>
+                                        <div class="node-user-username">@{{ report.project.project_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配项目经理</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.pm_approved_at %}
+                                    <div class="approval-time">{{ report.pm_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.pm_approval_notes %}
+                                    <div class="approval-notes">{{ report.pm_approval_notes }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- 父项目项目经理审批节点（条件显示） -->
+                            {% if report.project and report.project.parent and report.project.parent.project_manager %}
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.ppm_approved_at %}completed{% elif approval_step == 'ppm' %}current{% else %}pending{% endif %}">
+                                    {% if report.ppm_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-diagram-3"></i>{% endif %}
+                                </div>
+                                <div class="node-title">父项目项目经理审批</div>
+                                <div class="node-info">
+                                    {% if parent_project_manager %}
+                                    <div class="node-user">
+                                        {% if parent_project_manager.avatar %}
+                                        <img src="{{ parent_project_manager.avatar }}" alt="{{ parent_project_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ parent_project_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ parent_project_manager.real_name or parent_project_manager.username }}</div>
+                                        <div class="node-user-username">@{{ parent_project_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配父项目经理</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.ppm_approved_at %}
+                                    <div class="approval-time">{{ report.ppm_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.ppm_approval_notes %}
+                                    <div class="approval-notes">{{ report.ppm_approval_notes }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- 部门负责人审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.id_approved_at or report.final_approved_at %}completed{% elif approval_step in ['id', 'final'] %}current{% else %}pending{% endif %}">
+                                    {% if report.id_approved_at or report.final_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-award"></i>{% endif %}
+                                </div>
+                                <div class="node-title">部门负责人审批</div>
+                                <div class="node-info">
+                                    {% if report.final_approver %}
+                                    <div class="node-user">
+                                        {% if report.final_approver.avatar %}
+                                        <img src="{{ report.final_approver.avatar }}" alt="{{ report.final_approver.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.final_approver.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.final_approver.real_name or report.final_approver.username }}</div>
+                                        <div class="node-user-username">@{{ report.final_approver.username }}</div>
+                                    </div>
+                                    {% elif department_manager %}
+                                    <div class="node-user">
+                                        {% if department_manager.avatar %}
+                                        <img src="{{ department_manager.avatar }}" alt="{{ department_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ department_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ department_manager.real_name or department_manager.username }}</div>
+                                        <div class="node-user-username">@{{ department_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配审批人</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.id_approved_at %}
+                                    <div class="approval-time">{{ report.id_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.id_approval_notes %}
+                                    <div class="approval-notes">{{ report.id_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.final_approved_at %}
+                                    <div class="approval-time">{{ report.final_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% elif report.user.role == '实施顾问' %}
+                            <!-- 项目经理审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.pm_approved_at %}completed{% elif approval_step == 'pm' %}current{% else %}pending{% endif %}">
+                                    {% if report.pm_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-briefcase"></i>{% endif %}
+                                </div>
+                                <div class="node-title">项目经理审批</div>
+                                <div class="node-info">
+                                    {% if report.project and report.project.project_manager %}
+                                    <div class="node-user">
+                                        {% if report.project.project_manager.avatar %}
+                                        <img src="{{ report.project.project_manager.avatar }}" alt="{{ report.project.project_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.project.project_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.project.project_manager.real_name or report.project.project_manager.username }}</div>
+                                        <div class="node-user-username">@{{ report.project.project_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配项目经理</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.pm_approved_at %}
+                                    <div class="approval-time">{{ report.pm_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.pm_approval_notes %}
+                                    <div class="approval-notes">{{ report.pm_approval_notes }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- 父项目项目经理审批节点（条件显示） -->
+                            {% if report.project and report.project.parent and report.project.parent.project_manager %}
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.ppm_approved_at %}completed{% elif approval_step == 'ppm' %}current{% else %}pending{% endif %}">
+                                    {% if report.ppm_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-diagram-3"></i>{% endif %}
+                                </div>
+                                <div class="node-title">父项目项目经理审批</div>
+                                <div class="node-info">
+                                    {% if parent_project_manager %}
+                                    <div class="node-user">
+                                        {% if parent_project_manager.avatar %}
+                                        <img src="{{ parent_project_manager.avatar }}" alt="{{ parent_project_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ parent_project_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ parent_project_manager.real_name or parent_project_manager.username }}</div>
+                                        <div class="node-user-username">@{{ parent_project_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配父项目经理</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.ppm_approved_at %}
+                                    <div class="approval-time">{{ report.ppm_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.ppm_approval_notes %}
+                                    <div class="approval-notes">{{ report.ppm_approval_notes }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- 部门负责人审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.id_approved_at or report.final_approved_at %}completed{% elif approval_step in ['id', 'final'] %}current{% else %}pending{% endif %}">
+                                    {% if report.id_approved_at or report.final_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-award"></i>{% endif %}
+                                </div>
+                                <div class="node-title">部门负责人审批</div>
+                                <div class="node-info">
+                                    {% if report.final_approver %}
+                                    <div class="node-user">
+                                        {% if report.final_approver.avatar %}
+                                        <img src="{{ report.final_approver.avatar }}" alt="{{ report.final_approver.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.final_approver.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.final_approver.real_name or report.final_approver.username }}</div>
+                                        <div class="node-user-username">@{{ report.final_approver.username }}</div>
+                                    </div>
+                                    {% elif department_manager %}
+                                    <div class="node-user">
+                                        {% if department_manager.avatar %}
+                                        <img src="{{ department_manager.avatar }}" alt="{{ department_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ department_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ department_manager.real_name or department_manager.username }}</div>
+                                        <div class="node-user-username">@{{ department_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配审批人</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.id_approved_at %}
+                                    <div class="approval-time">{{ report.id_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.id_approval_notes %}
+                                    <div class="approval-notes">{{ report.id_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.final_approved_at %}
+                                    <div class="approval-time">{{ report.final_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% elif report.user.role == '项目经理' %}
+                            <!-- 项目群经理审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.pgm_approved_at %}completed{% elif approval_step == 'pgm' %}current{% else %}pending{% endif %}">
+                                    {% if report.pgm_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-people"></i>{% endif %}
+                                </div>
+                                <div class="node-title">项目群经理审批</div>
+                                <div class="node-info">
+                                    {% if report.project and report.project.project_group_manager %}
+                                    <div class="node-user">
+                                        {% if report.project.project_group_manager.avatar %}
+                                        <img src="{{ report.project.project_group_manager.avatar }}" alt="{{ report.project.project_group_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.project.project_group_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.project.project_group_manager.real_name or report.project.project_group_manager.username }}</div>
+                                        <div class="node-user-username">@{{ report.project.project_group_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配项目群经理</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.pgm_approved_at %}
+                                    <div class="approval-time">{{ report.pgm_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.pgm_approval_notes %}
+                                    <div class="approval-notes">{{ report.pgm_approval_notes }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- 部门负责人审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.id_approved_at or report.final_approved_at %}completed{% elif approval_step in ['id', 'final'] %}current{% else %}pending{% endif %}">
+                                    {% if report.id_approved_at or report.final_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-award"></i>{% endif %}
+                                </div>
+                                <div class="node-title">部门负责人审批</div>
+                                <div class="node-info">
+                                    {% if report.final_approver %}
+                                    <div class="node-user">
+                                        {% if report.final_approver.avatar %}
+                                        <img src="{{ report.final_approver.avatar }}" alt="{{ report.final_approver.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.final_approver.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.final_approver.real_name or report.final_approver.username }}</div>
+                                        <div class="node-user-username">@{{ report.final_approver.username }}</div>
+                                    </div>
+                                    {% elif department_manager %}
+                                    <div class="node-user">
+                                        {% if department_manager.avatar %}
+                                        <img src="{{ department_manager.avatar }}" alt="{{ department_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ department_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ department_manager.real_name or department_manager.username }}</div>
+                                        <div class="node-user-username">@{{ department_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配审批人</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.id_approved_at %}
+                                    <div class="approval-time">{{ report.id_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.id_approval_notes %}
+                                    <div class="approval-notes">{{ report.id_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.final_approved_at %}
+                                    <div class="approval-time">{{ report.final_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% elif report.user.role == '超级管理员' %}
+                            <!-- 自审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.final_approved_at %}completed{% elif approval_step == 'self' %}current{% else %}pending{% endif %}">
+                                    {% if report.final_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-person-check"></i>{% endif %}
+                                </div>
+                                <div class="node-title">自审批</div>
+                                <div class="node-info">
+                                    <div class="node-user">
+                                        {% if report.user.avatar %}
+                                        <img src="{{ report.user.avatar }}" alt="{{ report.user.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.user.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.user.real_name or report.user.username }}</div>
+                                        <div class="node-user-username">@{{ report.user.username }}</div>
+                                    </div>
+                                    
+                                    {% if report.final_approved_at %}
+                                    <div class="approval-time">{{ report.final_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% else %}
+                            <!-- 默认部门负责人审批节点 -->
+                            <div class="flowchart-node">
+                                <div class="node-icon {% if report.id_approved_at or report.final_approved_at %}completed{% elif approval_step in ['id', 'final'] %}current{% else %}pending{% endif %}">
+                                    {% if report.id_approved_at or report.final_approved_at %}<i class="bi bi-check"></i>{% else %}<i class="bi bi-award"></i>{% endif %}
+                                </div>
+                                <div class="node-title">部门负责人审批</div>
+                                <div class="node-info">
+                                    {% if report.final_approver %}
+                                    <div class="node-user">
+                                        {% if report.final_approver.avatar %}
+                                        <img src="{{ report.final_approver.avatar }}" alt="{{ report.final_approver.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ report.final_approver.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ report.final_approver.real_name or report.final_approver.username }}</div>
+                                        <div class="node-user-username">@{{ report.final_approver.username }}</div>
+                                    </div>
+                                    {% elif department_manager %}
+                                    <div class="node-user">
+                                        {% if department_manager.avatar %}
+                                        <img src="{{ department_manager.avatar }}" alt="{{ department_manager.username }}" class="node-user-avatar">
+                                        {% else %}
+                                        <div class="node-user-avatar placeholder">{{ department_manager.username[0].upper() }}</div>
+                                        {% endif %}
+                                        <div class="node-user-name">{{ department_manager.real_name or department_manager.username }}</div>
+                                        <div class="node-user-username">@{{ department_manager.username }}</div>
+                                    </div>
+                                    {% else %}
+                                    <div class="node-user">
+                                        <div class="node-user-avatar placeholder">?</div>
+                                        <div class="node-user-name">未分配审批人</div>
+                                        <div class="node-user-username">-</div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if report.id_approved_at %}
+                                    <div class="approval-time">{{ report.id_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% if report.id_approval_notes %}
+                                    <div class="approval-notes">{{ report.id_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.final_approved_at %}
+                                    <div class="approval-time">{{ report.final_approved_at.strftime('%m-%d %H:%M') }}</div>
+                                    {% else %}
+                                    <div class="approval-time">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 审批表单 -->
+            {% if approval_step %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0">审批操作</h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="approvalForm">
+            {{ form.hidden_tag() }}
+            
+            <div class="mb-3">
+                <label for="notes" class="form-label fw-semibold">审批意见</label>
+                {{ form.notes(class="form-control", rows="4", placeholder="请输入审批意见（可选）") }}
+                {% if form.notes.errors %}
+                <div class="text-danger mt-1">
+                    {% for error in form.notes.errors %}
+                    <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="d-flex justify-content-between">
+                <button type="button" id="rejectBtn" class="btn btn-danger">
+                    <i class="bi bi-x-circle me-1"></i>驳回
+                </button>
+                <button type="button" id="approveBtn" class="btn btn-success">
+                    <i class="bi bi-check-circle me-1"></i>通过
+                </button>
+            </div>
+        </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="card shadow-sm">
+                <div class="card-body text-center py-4">
+                    <div class="text-muted">
+                        <i class="bi bi-info-circle fs-1 d-block mb-3"></i>
+                        <h5>当前状态无需审批或您无权审批</h5>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+        $(document).ready(function() {
+            // 返回按钮处理
+            $('.btn-outline-secondary').click(function() {
+                window.location.href = "{{ url_for('approval.approval_list') }}";
+            });
+            
+            // 审批按钮处理
+            $('#rejectBtn').click(function() {
+                $('#approvalForm').attr('action', "{{ url_for('approval.reject_report', report_id=report.id, approval_step=approval_step) }}");
+                $('#approvalForm').append('<input type="hidden" name="action" value="reject">');
+                $('#approvalForm').submit();
+            });
+            
+            $('#approveBtn').click(function() {
+                $('#approvalForm').attr('action', "{{ url_for('approval.approve_report', report_id=report.id, approval_step=approval_step) }}");
+                $('#approvalForm').append('<input type="hidden" name="action" value="approve">');
+                $('#approvalForm').submit();
+            });
+        });
+    </script>
+{% endblock %}

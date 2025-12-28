@@ -1,0 +1,786 @@
+{% extends "base.html" %}
+
+{% block title %}项目管理{% endblock %}
+
+{% block extra_css %}
+<style>
+    .status-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+    }
+    
+    .project-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        background-color: #e9ecef;
+        color: #495057;
+    }
+    
+    .search-form {
+        background-color: #f8f9fa;
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .table-responsive {
+        border-radius: 0.5rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .table th {
+        border-top: none;
+        font-weight: 600;
+        color: #495057;
+        background-color: #f8f9fa;
+    }
+    
+    .action-buttons .btn {
+        margin-right: 0.25rem;
+    }
+    
+    .action-buttons .btn:last-child {
+        margin-right: 0;
+    }
+    
+    .manager-option {
+        cursor: pointer;
+        border-bottom: 1px solid #eee;
+    }
+
+    .manager-option:hover {
+        background-color: #f8f9fa;
+    }
+
+    .manager-option:last-child {
+        border-bottom: none;
+    }
+
+    .manager-option mark {
+        background-color: #fff3cd;
+        padding: 0;
+        color: inherit;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+{% block content %}
+
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="h3 mb-0">
+                    <i class="bi bi-briefcase me-2 text-primary"></i>项目管理
+                </h2>
+                <div>
+                    {% if current_user.role in ['超级管理员', '部门经理', '行业总监', '项目群经理'] %}
+                    <a href="{{ url_for('project.add_project') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i>新建项目
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 项目筛选条件 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="search-form">
+                <form method="GET" action="{{ url_for('project.project_list') }}" id="filterForm">
+                    <div class="row g-3">
+                            <div class="col-md-3 mb-3">
+                            <label for="name_filter" class="form-label">项目名称</label>
+                            <input type="text" class="form-control" id="name_filter" name="name" value="{{ request.args.get('name', '') }}" placeholder="输入项目名称">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="department_filter" class="form-label">所属部门</label>
+                            <select class="form-select" id="department_filter" name="department_id">
+                                <option value="">全部部门</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}" {% if request.args.get('department_id')|int == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="industry_filter" class="form-label">行业</label>
+                            <select class="form-select" id="industry_filter" name="industry">
+                                <option value="">全部行业</option>
+                                <option value="金融" {% if request.args.get('industry') == '金融' %}selected{% endif %}>金融</option>
+                                <option value="制造" {% if request.args.get('industry') == '制造' %}selected{% endif %}>制造</option>
+                                <option value="零售" {% if request.args.get('industry') == '零售' %}selected{% endif %}>零售</option>
+                                <option value="医疗" {% if request.args.get('industry') == '医疗' %}selected{% endif %}>医疗</option>
+                                <option value="教育" {% if request.args.get('industry') == '教育' %}selected{% endif %}>教育</option>
+                                <option value="政府" {% if request.args.get('industry') == '政府' %}selected{% endif %}>政府</option>
+                                <option value="其他" {% if request.args.get('industry') == '其他' %}selected{% endif %}>其他</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="status_filter" class="form-label">项目状态</label>
+                            <select class="form-select" id="status_filter" name="status">
+                                <option value="">全部状态</option>
+                                <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>活跃</option>
+                                <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>已归档</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="manager_filter" class="form-label">项目经理</label>
+                            <select class="form-select" id="manager_filter" name="manager_id">
+                                <option value="">全部项目经理</option>
+                                {% for manager in project_managers %}
+                                <option value="{{ manager.id }}" {% if request.args.get('manager_id')|int == manager.id %}selected{% endif %}>{{ manager.real_name or manager.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="group_manager_filter" class="form-label">项目群经理</label>
+                            <select class="form-select" id="group_manager_filter" name="group_manager_id">
+                                <option value="">全部项目群经理</option>
+                                {% for manager in project_group_managers %}
+                                <option value="{{ manager.id }}" {% if request.args.get('group_manager_id')|int == manager.id %}selected{% endif %}>{{ manager.real_name or manager.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex justify-content-end">
+                                <button type="reset" class="btn btn-outline-secondary me-2">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>重置
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-search me-1"></i>查询
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- 项目列表 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-list-ul me-2"></i>项目列表
+                    </h5>
+                    <div>
+                        <span class="badge bg-info text-white px-3 py-2">
+                            <i class="bi bi-folder me-1"></i>共 {{ projects|length }} 个项目
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if projects %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">
+                                        <i class="bi bi-briefcase me-1"></i>项目名称
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-building me-1"></i>所属部门
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-tag me-1"></i>行业
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-person-badge me-1"></i>项目经理
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-people me-1"></i>项目群经理
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-flag me-1"></i>状态
+                                    </th>
+                                    <th scope="col" class="text-center">
+                                        <i class="bi bi-gear me-1"></i>操作
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for project in projects %}
+                                <tr>
+                                    <td>
+                                        <span class="font-weight-bold">
+                                            {{ project.name }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if project.department %}
+                                        <span class="badge bg-light text-dark">{{ project.department.name }}</span>
+                                        {% else %}
+                                        <span class="text-muted">未分配</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if project.industry %}
+                                        <span class="badge bg-light text-dark">{{ project.industry }}</span>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if project.project_manager %}
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded-circle p-2 me-2">
+                                                <i class="bi bi-person text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold">{{ project.project_manager.real_name or project.project_manager.username }}</div>
+                                                <small class="text-muted">{{ project.project_manager.username }}</small>
+                                            </div>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted">未分配</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if project.project_group_manager %}
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded-circle p-2 me-2">
+                                                <i class="bi bi-people text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold">{{ project.project_group_manager.real_name or project.project_group_manager.username }}</div>
+                                                <small class="text-muted">{{ project.project_group_manager.username }}</small>
+                                            </div>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted">未分配</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if project.is_active %}
+                                        <span class="badge bg-success status-badge">
+                                            <i class="bi bi-check-circle me-1"></i>活跃
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary status-badge">
+                                            <i class="bi bi-archive me-1"></i>已归档
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="action-buttons">
+                                            <a href="{{ url_for('project.edit_project', project_id=project.id) }}" 
+                                               class="btn btn-sm btn-outline-primary" title="编辑">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="{{ url_for('project.project_members', project_id=project.id) }}" 
+                                               class="btn btn-sm btn-outline-info" title="成员管理">
+                                                <i class="bi bi-people"></i>
+                                            </a>
+                                            {% if current_user.role in ['超级管理员', '部门经理', '行业总监', '项目群经理'] %}
+                                            <!-- 用户角色: {{ current_user.role }} -->
+                                            <button type="button" class="btn btn-sm btn-outline-warning change-manager-btn" 
+                                                    data-project-id="{{ project.id }}" 
+                                                    data-project-name="{{ project.name }}"
+                                                    data-current-manager="{{ project.project_manager.real_name or project.project_manager.username if project.project_manager else '' }}"
+                                                    onclick="console.log('变更项目经理按钮被点击'); showChangeManagerModal({{ project.id }}, '{{ project.name }}', '{{ project.project_manager.real_name or project.project_manager.username if project.project_manager else '' }}')"
+                                                    title="变更项目经理">
+                                                <i class="bi bi-person-plus"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger delete-project-btn" 
+                                                    data-project-id="{{ project.id }}" 
+                                                    data-project-name="{{ project.name }}"
+                                                    onclick="console.log('删除项目按钮被点击'); showDeleteProjectModal({{ project.id }}, '{{ project.name }}')"
+                                                    title="标记删除">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-folder-x display-1 text-muted"></i>
+                        <p class="mt-3 text-muted">暂无项目</p>
+                        {% if current_user.role in ['超级管理员', '部门经理', '行业总监', '项目群经理'] %}
+                        <a href="{{ url_for('project.add_project') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i>创建第一个项目
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 变更项目经理模态框 -->
+<div class="modal fade" id="changeManagerModal" tabindex="-1" aria-labelledby="changeManagerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="changeManagerModalLabel">变更项目经理</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="changeManagerForm">
+                    <input type="hidden" id="projectId" name="project_id">
+                    <div class="mb-3">
+                        <label for="projectName" class="form-label">项目名称</label>
+                        <input type="text" class="form-control" id="projectName" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="currentManager" class="form-label">当前项目经理</label>
+                        <input type="text" class="form-control" id="currentManager" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newManager" class="form-label">选择新项目经理</label>
+                        <div class="position-relative">
+                            <input type="text" class="form-control" id="newManagerSearch" placeholder="输入项目经理姓名搜索..." autocomplete="off">
+                            <input type="hidden" id="newManager" name="manager_id" required>
+                            <div id="managerSearchResults" class="position-absolute w-100 bg-white border rounded shadow-sm" style="z-index: 1000; max-height: 200px; overflow-y: auto; display: none;"></div>
+                        </div>
+                        <div id="selectedManager" class="mt-2 text-muted" style="display: none;">
+                            已选择: <span id="selectedManagerName"></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" id="clearManager">清除</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-warning" id="confirmChangeManager">确认变更</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 自定义提示弹窗 -->
+<div class="modal fade" id="messageModal" tabindex="-1" aria-labelledby="messageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="messageModalLabel"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div id="messageIcon"></div>
+                <p id="messageText" class="mb-0"></p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除项目模态框 -->
+<div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteProjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteProjectModalLabel">标记删除项目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="deleteProjectForm">
+                    <input type="hidden" id="deleteProjectId" name="project_id">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <strong>警告：</strong>此操作将标记删除项目，删除后项目将不可恢复且不可见！
+                    </div>
+                    <div class="mb-3">
+                        <label for="deleteProjectName" class="form-label">项目名称</label>
+                        <input type="text" class="form-control" id="deleteProjectName" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">请输入 <strong>"确认删除"</strong> 以继续：</label>
+                        <input type="text" class="form-control" id="confirmDeleteText" placeholder="确认删除">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteProject" disabled>确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 立即执行函数，确保函数在全局范围内可用
+(function() {
+    // 全局函数，用于显示变更项目经理模态框
+    window.showChangeManagerModal = function(projectId, projectName, currentManager) {
+        console.log("showChangeManagerModal被调用:", {projectId, projectName, currentManager});
+        
+        // 设置表单数据
+        $('#projectId').val(projectId);
+        $('#projectName').val(projectName);
+        $('#currentManager').val(currentManager || '无');
+        
+        // 清空搜索框和选择
+        $('#newManagerSearch').val('');
+        $('#newManager').val('');
+        $('#selectedManager').hide();
+        $('#managerSearchResults').hide();
+        
+        // 显示模态框
+        const modalElement = document.getElementById('changeManagerModal');
+        if (modalElement) {
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        } else {
+            console.error("找不到changeManagerModal元素");
+        }
+    };
+
+    // 全局函数，用于显示删除项目模态框
+    window.showDeleteProjectModal = function(projectId, projectName) {
+        console.log("showDeleteProjectModal被调用:", {projectId, projectName});
+        
+        // 设置表单数据
+        $('#deleteProjectId').val(projectId);
+        $('#deleteProjectName').val(projectName);
+        $('#confirmDeleteText').val('');
+        $('#confirmDeleteProject').prop('disabled', true);
+        
+        // 显示模态框
+        const modalElement = document.getElementById('deleteProjectModal');
+        if (modalElement) {
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        } else {
+            console.error("找不到deleteProjectModal元素");
+        }
+    };
+})();
+
+// 变更项目经理相关
+$(document).ready(function() {
+    console.log("文档已加载，开始初始化");
+    
+    // 确保Bootstrap模态框可以正常工作
+    if (typeof bootstrap === 'undefined') {
+        console.error("Bootstrap未加载");
+        return;
+    }
+    
+    // 测试按钮事件
+    $('#testChangeManagerBtn').on('click', function() {
+        console.log("测试变更项目经理按钮被点击");
+        // 使用Bootstrap 5的方式直接创建和显示模态框
+        const modalElement = document.getElementById('changeManagerModal');
+        if (modalElement) {
+            const modal = new bootstrap.Modal(modalElement);
+            // 手动设置测试数据
+            $('#projectId').val('1');
+            $('#projectName').val('测试项目');
+            $('#currentManager').val('测试经理');
+            modal.show();
+        } else {
+            console.error("找不到changeManagerModal元素");
+        }
+    });
+    
+    $('#testDeleteProjectBtn').on('click', function() {
+        console.log("测试删除项目按钮被点击");
+        // 使用Bootstrap 5的方式直接创建和显示模态框
+        const modalElement = document.getElementById('deleteProjectModal');
+        if (modalElement) {
+            const modal = new bootstrap.Modal(modalElement);
+            // 手动设置测试数据
+            $('#deleteProjectId').val('1');
+            $('#deleteProjectName').val('测试项目');
+            $('#confirmDeleteText').val('');
+            $('#confirmDeleteProject').prop('disabled', true);
+            modal.show();
+        } else {
+            console.error("找不到deleteProjectModal元素");
+        }
+    });
+    
+    // 直接绑定变更项目经理按钮事件
+    $('.change-manager-btn').on('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        console.log("变更项目经理按钮被点击");
+        
+        const projectId = $(this).data('project-id');
+        const projectName = $(this).data('project-name');
+        const currentManager = $(this).data('current-manager');
+        
+        console.log("项目信息:", {projectId, projectName, currentManager});
+        
+        // 设置表单数据
+        $('#projectId').val(projectId);
+        $('#projectName').val(projectName);
+        $('#currentManager').val(currentManager || '无');
+        
+        // 清空搜索框和选择
+        $('#newManagerSearch').val('');
+        $('#newManager').val('');
+        $('#selectedManager').hide();
+        $('#managerSearchResults').hide();
+        
+        // 显示模态框
+        const modalElement = document.getElementById('changeManagerModal');
+        if (modalElement) {
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        } else {
+            console.error("找不到changeManagerModal元素");
+        }
+    });
+    
+    // 直接绑定删除项目按钮事件
+    $('.delete-project-btn').on('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        console.log("删除项目按钮被点击");
+        
+        const projectId = $(this).data('project-id');
+        const projectName = $(this).data('project-name');
+        
+        console.log("删除项目信息:", {projectId, projectName});
+        
+        // 设置表单数据
+        $('#deleteProjectId').val(projectId);
+        $('#deleteProjectName').val(projectName);
+        $('#confirmDeleteText').val('');
+        $('#confirmDeleteProject').prop('disabled', true);
+        
+        // 显示模态框
+        const modalElement = document.getElementById('deleteProjectModal');
+        if (modalElement) {
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        } else {
+            console.error("找不到deleteProjectModal元素");
+        }
+    });
+    
+    // 项目经理搜索功能
+    const managerSearchResults = $('#managerSearchResults');
+    const selectedManagerDiv = $('#selectedManager');
+    const selectedManagerName = $('#selectedManagerName');
+    let searchTimeout;
+    
+    $('#newManagerSearch').on('input', function() {
+        const query = this.value.trim();
+        const projectId = $('#projectId').val();
+        
+        // 清除之前的定时器
+        clearTimeout(searchTimeout);
+        
+        if (query.length < 1) {  // 降低最小搜索字符数
+            managerSearchResults.hide();
+            return;
+        }
+        
+        // 设置新的定时器，避免频繁请求
+        searchTimeout = setTimeout(function() {
+            fetch(`/project/search/managers?q=${encodeURIComponent(query)}&project_id=${projectId}`)
+                .then(response => response.json())
+                .then(data => {
+                    displayManagerSearchResults(data.managers, query);
+                })
+                .catch(error => {
+                    console.error('搜索项目经理出错:', error);
+                });
+        }, 300);  // 增加防抖时间，减少请求频率
+    });
+    
+    function displayManagerSearchResults(managers, query) {
+        if (managers.length === 0) {
+            managerSearchResults.html('<div class="p-2 text-muted">未找到匹配的项目经理</div>');
+        } else {
+            let html = '';
+            managers.forEach(manager => {
+                // 高亮匹配的部分
+                const highlightedUsername = highlightMatch(manager.username, query);
+                const highlightedEmail = highlightMatch(manager.email, query);
+                const highlightedDepartment = highlightMatch(manager.department, query);
+                
+                html += `
+                    <div class="p-2 manager-option" data-manager-id="${manager.id}" data-manager-name="${manager.username}">
+                        <div class="fw-bold">${highlightedUsername}</div>
+                        <small class="text-muted d-block">${highlightedEmail}</small>
+                        <small class="text-muted">${highlightedDepartment}</small>
+                    </div>
+                `;
+            });
+            managerSearchResults.html(html);
+            
+            // 添加点击事件
+            $('.manager-option').on('click', function() {
+                const managerId = $(this).data('manager-id');
+                const managerName = $(this).data('manager-name');
+                
+                $('#newManager').val(managerId);
+                selectedManagerName.text(managerName);
+                selectedManagerDiv.show();
+                managerSearchResults.hide();
+                $('#newManagerSearch').val('');
+            });
+        }
+        managerSearchResults.show();
+    }
+    
+    // 高亮匹配文本的函数
+    function highlightMatch(text, query) {
+        if (!query) return text;
+        const regex = new RegExp(`(${escapeRegExp(query)})`, 'gi');
+        return text.replace(regex, '<mark>$1</mark>');
+    }
+    
+    // 转义正则表达式特殊字符
+    function escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    
+    // 清除选择
+    $('#clearManager').on('click', function() {
+        $('#newManager').val('');
+        $('#selectedManager').hide();
+        $('#newManagerSearch').val('').focus();
+    });
+    
+    // 点击其他地方关闭搜索结果
+    $(document).on('click', function(event) {
+        if (!$(event.target).closest('#newManagerSearch, #managerSearchResults').length) {
+            $('#managerSearchResults').hide();
+        }
+    });
+    
+    // 监听确认删除文本输入
+    $('#confirmDeleteText').on('input', function() {
+        const confirmText = this.value;
+        const confirmButton = $('#confirmDeleteProject');
+        confirmButton.prop('disabled', confirmText !== '确认删除');
+    });
+    
+    // 确认变更项目经理
+    $('#confirmChangeManager').on('click', function() {
+        const projectId = $('#projectId').val();
+        const managerId = $('#newManager').val();
+        
+        if (!managerId) {
+            showMessage('提示', '请选择新的项目经理', 'warning');
+            return;
+        }
+        
+        fetch(`/project/${projectId}/change_manager`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': $('meta[name="csrf-token"]').attr('content')
+            },
+            body: `manager_id=${managerId}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 先关闭变更项目经理模态框
+            const changeManagerModalElement = document.getElementById('changeManagerModal');
+            if (changeManagerModalElement) {
+                const changeManagerModal = bootstrap.Modal.getInstance(changeManagerModalElement);
+                if (changeManagerModal) {
+                    changeManagerModal.hide();
+                }
+            }
+            
+            if (data.success) {
+                showMessage('成功', data.message, 'success', function() {
+                    location.reload();
+                });
+            } else {
+                showMessage('错误', data.message || '变更项目经理失败', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('错误', '网络错误，请重试', 'error');
+        });
+    });
+    
+    // 确认删除项目
+    $('#confirmDeleteProject').on('click', function() {
+        const projectId = $('#deleteProjectId').val();
+        
+        fetch(`/project/${projectId}/delete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': $('meta[name="csrf-token"]').attr('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 先关闭删除项目模态框
+            const deleteProjectModalElement = document.getElementById('deleteProjectModal');
+            if (deleteProjectModalElement) {
+                const deleteProjectModal = bootstrap.Modal.getInstance(deleteProjectModalElement);
+                if (deleteProjectModal) {
+                    deleteProjectModal.hide();
+                }
+            }
+            
+            if (data.success) {
+                showMessage('成功', data.message, 'success', function() {
+                    location.reload();
+                });
+            } else {
+                showMessage('错误', data.message || '删除项目失败', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('错误', '网络错误，请重试', 'error');
+        });
+    });
+    
+    // 显示自定义提示消息
+    function showMessage(title, message, type, callback) {
+        $('#messageModalLabel').text(title);
+        $('#messageText').text(message);
+        
+        // 根据消息类型设置图标
+        let iconHtml = '';
+        if (type === 'success') {
+            iconHtml = '<i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>';
+        } else if (type === 'error') {
+            iconHtml = '<i class="bi bi-x-circle-fill text-danger" style="font-size: 3rem;"></i>';
+        } else if (type === 'warning') {
+            iconHtml = '<i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 3rem;"></i>';
+        } else {
+            iconHtml = '<i class="bi bi-info-circle-fill text-info" style="font-size: 3rem;"></i>';
+        }
+        $('#messageIcon').html(iconHtml);
+        
+        // 设置模态框关闭后的回调
+        if (callback) {
+            $('#messageModal').one('hidden.bs.modal', function() {
+                callback();
+            });
+        }
+        
+        // 显示模态框
+        const messageModalElement = document.getElementById('messageModal');
+        if (messageModalElement) {
+            const messageModal = new bootstrap.Modal(messageModalElement);
+            messageModal.show();
+        } else {
+            console.error("找不到messageModal元素");
+        }
+    }
+});
+</script>
+{% endblock %}

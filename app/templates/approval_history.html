@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block title %}审批历史 - 日报管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .approval-card {
+        transition: all 0.3s ease;
+        border: none;
+        background-color: #ffffff;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border-radius: 8px;
+    }
+    
+    .approval-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    }
+    
+    .approval-card.approved {
+        border-left: 4px solid #28a745;
+    }
+    
+    .approval-card.rejected {
+        border-left: 4px solid #dc3545;
+    }
+    
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    
+    .status-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .approval-step {
+        display: flex;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+        position: relative;
+    }
+    
+    .approval-step:not(:last-child):after {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 30px;
+        width: 2px;
+        height: calc(100% + 10px);
+        background-color: #e9ecef;
+    }
+    
+    .approval-step.completed {
+        color: #28a745;
+    }
+    
+    .approval-step.rejected {
+        color: #dc3545;
+    }
+    
+    .approval-step-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: #e9ecef;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1rem;
+        flex-shrink: 0;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+    
+    .approval-step.completed .approval-step-icon {
+        background-color: #28a745;
+        color: white;
+    }
+    
+    .approval-step.rejected .approval-step-icon {
+        background-color: #dc3545;
+        color: white;
+    }
+    
+    .stats-card {
+        border: none;
+        border-radius: 10px;
+        background-color: #ffffff;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .filter-btn {
+        border-radius: 20px;
+        padding: 0.375rem 1rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-btn:hover {
+        transform: translateY(-2px);
+    }
+    
+    .filter-btn.active {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4 mb-0 fw-bold">
+            <i class="bi bi-clock-history me-2 text-primary"></i>审批历史
+        </h2>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-primary filter-btn active" onclick="filterReports('all')">
+                全部
+            </button>
+            <button type="button" class="btn btn-outline-success filter-btn" onclick="filterReports('approved')">
+                已通过
+            </button>
+            <button type="button" class="btn btn-outline-danger filter-btn" onclick="filterReports('rejected')">
+                已驳回
+            </button>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-muted">今日审批</h6>
+                            <h3 class="card-title mb-0 fw-bold">{{ today_approved|length }}</h3>
+                        </div>
+                        <div class="text-primary">
+                            <i class="bi bi-calendar-day fs-2"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card border-start border-success border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-muted">本周审批</h6>
+                            <h3 class="card-title mb-0 fw-bold">{{ week_approved|length }}</h3>
+                        </div>
+                        <div class="text-success">
+                            <i class="bi bi-calendar-week fs-2"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card border-start border-info border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-muted">本月审批</h6>
+                            <h3 class="card-title mb-0 fw-bold">{{ month_approved|length }}</h3>
+                        </div>
+                        <div class="text-info">
+                            <i class="bi bi-calendar-month fs-2"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-muted">总审批数</h6>
+                            <h3 class="card-title mb-0 fw-bold">{{ reports|length }}</h3>
+                        </div>
+                        <div class="text-warning">
+                            <i class="bi bi-file-earmark-check fs-2"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 审批历史列表 -->
+    <div class="row" id="reportsContainer">
+        {% for report in reports %}
+        <div class="col-lg-6 col-xl-4 mb-4 report-item" 
+             data-status="{{ report.status }}">
+            <div class="card approval-card h-100 {% if report.status == 'approved' %}approved{% elif report.status == 'rejected' %}rejected{% endif %}">
+                <div class="card-header bg-white border-bottom">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            {% if report.user.avatar %}
+                            <img src="{{ report.user.avatar }}" alt="{{ report.user.username }}" class="user-avatar me-2">
+                            {% else %}
+                            <div class="user-avatar bg-primary text-white d-flex align-items-center justify-content-center me-2">
+                                {{ report.user.username[0].upper() }}
+                            </div>
+                            {% endif %}
+                            <div>
+                                <div class="fw-semibold">{{ report.user.real_name }}({{ report.user.username }})</div>
+                                <div class="small text-muted">{{ report.user.role }}</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted">{{ report.date }}</div>
+                            {% if report.status == 'approved' %}
+                            <span class="badge bg-success mt-1 status-badge">已通过</span>
+                            {% elif report.status == 'rejected' %}
+                            <span class="badge bg-danger mt-1 status-badge">已驳回</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <h6 class="card-title fw-bold">{{ report.title or '日报' }}</h6>
+                    <div class="card-text text-muted small">
+                        {{ report.content[:100] }}{% if report.content|length > 100 %}...{% endif %}
+                    </div>
+                    
+                    <!-- 审批流程 -->
+                    <div class="mt-3">
+                        <div class="small fw-bold mb-2">审批流程:</div>
+                        <div class="approval-steps">
+                            <!-- 提交步骤 -->
+                            <div class="approval-step completed">
+                                <div class="approval-step-icon">
+                                    <i class="bi bi-check"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">提交</div>
+                                    <div class="small text-muted">
+                                        {{ report.created_at.strftime('%Y-%m-%d %H:%M') if report.created_at else '' }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 导师审批步骤 -->
+                            {% if report.user.role == '实习生' %}
+                            <div class="approval-step {% if report.mentor_approved_at %}completed{% elif report.status == 'rejected' and report.mentor_approval_notes %}rejected{% else %}pending{% endif %}">
+                                <div class="approval-step-icon">
+                                    {% if report.mentor_approved_at %}<i class="bi bi-check"></i>{% elif report.status == 'rejected' and report.mentor_approval_notes %}<i class="bi bi-x"></i>{% else %}1{% endif %}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">导师审批</div>
+                                    {% if report.mentor_approved_at %}
+                                    <div class="small text-muted">
+                                        审批人: {{ report.mentor.real_name if report.mentor else '未知' }}({{ report.mentor.username if report.mentor else '未知' }})
+                                    </div>
+                                    <div class="small text-muted">
+                                        审批时间: {{ report.mentor_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </div>
+                                    {% if report.mentor_approval_notes %}
+                                    <div class="small mt-1">备注: {{ report.mentor_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.status == 'rejected' and report.mentor_approval_notes %}
+                                    <div class="small text-danger">
+                                        驳回原因: {{ report.mentor_approval_notes }}
+                                    </div>
+                                    {% else %}
+                                    <div class="small text-muted">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- 项目经理审批步骤 -->
+                            <div class="approval-step {% if report.pm_approved_at %}completed{% elif report.status == 'rejected' and report.pm_approval_notes %}rejected{% else %}pending{% endif %}">
+                                <div class="approval-step-icon">
+                                    {% if report.pm_approved_at %}<i class="bi bi-check"></i>{% elif report.status == 'rejected' and report.pm_approval_notes %}<i class="bi bi-x"></i>{% else %}2{% endif %}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">项目经理审批</div>
+                                    {% if report.pm_approved_at %}
+                                    <div class="small text-muted">
+                                        审批人: {{ report.project.project_manager.real_name if report.project and report.project.project_manager else '未知' }}({{ report.project.project_manager.username if report.project and report.project.project_manager else '未知' }})
+                                    </div>
+                                    <div class="small text-muted">
+                                        审批时间: {{ report.pm_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </div>
+                                    {% if report.pm_approval_notes %}
+                                    <div class="small mt-1">备注: {{ report.pm_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.status == 'rejected' and report.pm_approval_notes %}
+                                    <div class="small text-danger">
+                                        驳回原因: {{ report.pm_approval_notes }}
+                                    </div>
+                                    {% else %}
+                                    <div class="small text-muted">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- 项目群经理审批步骤 -->
+                            <div class="approval-step {% if report.pgm_approved_at %}completed{% elif report.status == 'rejected' and report.pgm_approval_notes %}rejected{% else %}pending{% endif %}">
+                                <div class="approval-step-icon">
+                                    {% if report.pgm_approved_at %}<i class="bi bi-check"></i>{% elif report.status == 'rejected' and report.pgm_approval_notes %}<i class="bi bi-x"></i>{% else %}3{% endif %}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">项目群经理审批</div>
+                                    {% if report.pgm_approved_at %}
+                                    <div class="small text-muted">
+                                        审批人: {{ report.project.project_group_manager.real_name if report.project and report.project.project_group_manager else '未知' }}({{ report.project.project_group_manager.username if report.project and report.project.project_group_manager else '未知' }})
+                                    </div>
+                                    <div class="small text-muted">
+                                        审批时间: {{ report.pgm_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </div>
+                                    {% if report.pgm_approval_notes %}
+                                    <div class="small mt-1">备注: {{ report.pgm_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.status == 'rejected' and report.pgm_approval_notes %}
+                                    <div class="small text-danger">
+                                        驳回原因: {{ report.pgm_approval_notes }}
+                                    </div>
+                                    {% else %}
+                                    <div class="small text-muted">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- 行业总监审批步骤 -->
+                            <div class="approval-step {% if report.id_approved_at %}completed{% elif report.status == 'rejected' and report.id_approval_notes %}rejected{% else %}pending{% endif %}">
+                                <div class="approval-step-icon">
+                                    {% if report.id_approved_at %}<i class="bi bi-check"></i>{% elif report.status == 'rejected' and report.id_approval_notes %}<i class="bi bi-x"></i>{% else %}4{% endif %}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">行业总监审批</div>
+                                    {% if report.id_approved_at %}
+                                    <div class="small text-muted">
+                                        审批人: {{ report.final_approver.real_name if report.final_approver else '未知' }}({{ report.final_approver.username if report.final_approver else '未知' }})
+                                    </div>
+                                    <div class="small text-muted">
+                                        审批时间: {{ report.id_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </div>
+                                    {% if report.id_approval_notes %}
+                                    <div class="small mt-1">备注: {{ report.id_approval_notes }}</div>
+                                    {% endif %}
+                                    {% elif report.status == 'rejected' and report.id_approval_notes %}
+                                    <div class="small text-danger">
+                                        驳回原因: {{ report.id_approval_notes }}
+                                    </div>
+                                    {% else %}
+                                    <div class="small text-muted">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- 最终审批步骤 -->
+                            <div class="approval-step {% if report.final_approved_at %}completed{% elif report.status == 'rejected' %}rejected{% else %}pending{% endif %}">
+                                <div class="approval-step-icon">
+                                    {% if report.final_approved_at %}<i class="bi bi-check"></i>{% elif report.status == 'rejected' %}<i class="bi bi-x"></i>{% else %}5{% endif %}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">最终审批</div>
+                                    {% if report.final_approved_at %}
+                                    <div class="small text-muted">
+                                        审批时间: {{ report.final_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </div>
+                                    {% elif report.status == 'rejected' %}
+                                    <div class="small text-danger">
+                                        已驳回
+                                    </div>
+                                    {% else %}
+                                    <div class="small text-muted">等待审批</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-white border-top">
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('main.daily.view_report_detail', report_id=report.id) }}" 
+                           class="btn btn-primary btn-sm">
+                            <i class="bi bi-eye me-1"></i>查看详情
+                        </a>
+                        <div class="small text-muted">
+                            {% if report.final_approved_at %}
+                            审批时间: {{ report.final_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% elif report.id_approved_at %}
+                            审批时间: {{ report.id_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% elif report.pgm_approved_at %}
+                            审批时间: {{ report.pgm_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% elif report.pm_approved_at %}
+                            审批时间: {{ report.pm_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% elif report.mentor_approved_at %}
+                            审批时间: {{ report.mentor_approved_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% else %}
+                            {{ report.created_at.strftime('%Y-%m-%d %H:%M') if report.created_at else '' }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <div class="text-muted">
+                    <i class="bi bi-clock-history fs-1 d-block mb-3"></i>
+                    <h5>暂无审批历史</h5>
+                    <p>您还没有审批过任何日报</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 过滤日报
+    function filterReports(status) {
+        const rows = document.querySelectorAll('#reportsContainer .report-item');
+        const buttons = document.querySelectorAll('.btn-group .btn');
+        
+        // 更新按钮状态
+        buttons.forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.textContent.includes(getStatusText(status))) {
+                btn.classList.add('active');
+            }
+        });
+        
+        // 过滤卡片
+        rows.forEach(row => {
+            if (status === 'all') {
+                row.style.display = '';
+            } else {
+                const rowStatus = row.getAttribute('data-status');
+                if (rowStatus === status) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+        });
+    }
+    
+    // 获取状态文本
+    function getStatusText(status) {
+        switch(status) {
+            case 'all': return '全部';
+            case 'approved': return '已通过';
+            case 'rejected': return '已驳回';
+            default: return '';
+        }
+    }
+</script>
+{% endblock %}

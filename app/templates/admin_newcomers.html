@@ -1,0 +1,691 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-person-plus-fill text-info me-2"></i> 新人管理</h2>
+    <div>
+        <button type="button" class="btn btn-success rounded-pill px-4 me-2" id="batchApproveBtn" style="display: none;">
+            <i class="bi bi-check-circle me-2"></i> 批量转正
+        </button>
+        <button type="button" class="btn btn-primary rounded-pill px-4 me-2" id="batchAssignMentorBtn" style="display: none;">
+            <i class="bi bi-person-plus me-2"></i> 批量分配导师
+        </button>
+    </div>
+</div>
+
+<!-- 新人统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">总新人数</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ newcomers|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-info">
+                        <i class="bi bi-person-plus"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">实习生</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ newcomers|selectattr('role', 'equalto', '实习生')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-warning">
+                        <i class="bi bi-mortarboard"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">实施顾问</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ newcomers|selectattr('role', 'equalto', '实施顾问')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-success">
+                        <i class="bi bi-briefcase"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">已分配导师</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ newcomers|selectattr('mentor_id')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 通用分配模态框 -->
+<div class="modal fade" id="assignmentModal" tabindex="-1" aria-labelledby="assignmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title" id="assignmentModalLabel">
+                    <i class="bi bi-person-plus me-2"></i>分配信息
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" id="assignmentForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="user_id" id="assignmentUserId">
+                <div class="modal-body py-4">
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">部门</label>
+                        <select name="department_id" id="assignmentDepartment" class="form-select form-select-lg">
+                            <option value="">选择部门</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.get_full_path() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">导师</label>
+                        <select name="mentor_id" id="assignmentMentor" class="form-select form-select-lg">
+                            <option value="">选择导师</option>
+                            {% for mentor in mentors %}
+                            <option value="{{ mentor.id }}">{{ mentor.real_name or mentor.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg me-1"></i> 保存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索表单 -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0"><i class="bi bi-funnel me-2"></i> 筛选条件</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">用户名</label>
+                    <input type="text" name="username" class="form-control" placeholder="输入用户名" value="{{ search_params.username or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">真实姓名</label>
+                    <input type="text" name="real_name" class="form-control" placeholder="输入真实姓名" value="{{ search_params.real_name or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">部门</label>
+                    <select name="department_id" class="form-select">
+                        <option value="">所有部门</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}" {{ 'selected' if search_params.department_id == dept.id|string }}>{{ dept.get_full_path() }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">角色</label>
+                    <select name="role" class="form-select">
+                        <option value="">所有角色</option>
+                        {% for r in roles %}
+                        <option value="{{ r }}" {{ 'selected' if search_params.role == r }}>{{ r }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">导师</label>
+                    <select name="mentor_id" class="form-select">
+                        <option value="">所有导师</option>
+                        {% for mentor in mentors %}
+                        <option value="{{ mentor.id }}" {{ 'selected' if search_params.mentor_id == mentor.id|string }}>{{ mentor.real_name or mentor.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search me-2"></i> 查询
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 新人列表 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i> 新人列表</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th width="50">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="selectAll">
+                            </div>
+                        </th>
+                        <th>用户信息</th>
+                        <th>角色</th>
+                        <th>部门</th>
+                        <th>导师</th>
+                        <th>状态</th>
+                        <th class="text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for newcomer in newcomers %}
+                    <tr>
+                        <td>
+                            <div class="form-check">
+                                <input class="form-check-input newcomer-checkbox" type="checkbox" name="newcomer_ids" value="{{ newcomer.id }}">
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-info text-white me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                    {{ (newcomer.real_name or newcomer.username)[0] }}
+                                </div>
+                                <div>
+                                    <div class="fw-medium text-dark">{{ newcomer.real_name or '未设置' }}</div>
+                                    <small class="text-muted">@{{ newcomer.username }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if newcomer.role == '实习生' %}
+                            <span class="badge bg-warning rounded-pill px-3 py-2">
+                                <i class="bi bi-mortarboard me-1"></i> {{ newcomer.role }}
+                            </span>
+                            {% elif newcomer.role == '实施顾问' %}
+                            <span class="badge bg-success rounded-pill px-3 py-2">
+                                <i class="bi bi-briefcase me-1"></i> {{ newcomer.role }}
+                            </span>
+                            {% elif newcomer.role == '项目经理' %}
+                            <span class="badge bg-primary rounded-pill px-3 py-2">
+                                <i class="bi bi-diagram-3 me-1"></i> {{ newcomer.role }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                {{ newcomer.role or '未分配' }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if newcomer.department %}
+                            <span class="text-dark">{{ newcomer.department.get_full_path() }}</span>
+                            {% else %}
+                            <span class="text-muted">未分配</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if newcomer.mentor %}
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-primary text-white me-2 rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                                    {{ (newcomer.mentor.real_name or newcomer.mentor.username)[0] }}
+                                </div>
+                                <div>
+                                    <div class="fw-medium">{{ newcomer.mentor.real_name or newcomer.mentor.username }}</div>
+                                    <small class="text-muted">@{{ newcomer.mentor.username }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">未分配</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set missing_info = [] %}
+                            {% if not newcomer.department_id %}{% set missing_info = missing_info + ['部门'] %}{% endif %}
+                            {% if not newcomer.mentor_id %}{% set missing_info = missing_info + ['导师'] %}{% endif %}
+                            
+                            {% if missing_info %}
+                            <span class="badge bg-warning">缺失: {{ missing_info|join('、') }}</span>
+                            {% else %}
+                            <span class="badge bg-success">已完善</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary" 
+                                        onclick="showAssignmentModal({{ newcomer.id }})">
+                                    <i class="bi bi-pencil-square"></i> 分配
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success" 
+                                        onclick="approveNewcomer({{ newcomer.id }})">
+                                    <i class="bi bi-check-circle"></i> 转正
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            {% if not newcomers %}
+            <div class="text-center py-5">
+                <div class="mb-3">
+                    <i class="bi bi-people text-muted" style="font-size: 3rem;"></i>
+                </div>
+                <h5 class="text-muted">暂无新人数据</h5>
+                <p class="text-muted">当前没有未转正的新人</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 批量转正模态框 -->
+<div class="modal fade" id="batchApproveModal" tabindex="-1" aria-labelledby="batchApproveModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title" id="batchApproveModalLabel">
+                    <i class="bi bi-check-circle me-2"></i>批量转正
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    您即将转正 <span id="selectedApproveCount" class="fw-bold">0</span> 个新人
+                </div>
+                <p class="mb-0">确认要将选中的新人状态更新为"已转正"吗？此操作不可撤销。</p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="confirmBatchApproveBtn">
+                    <i class="bi bi-check-lg me-1"></i> 确认转正
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 批量分配导师模态框 -->
+<div class="modal fade" id="batchMentorModal" tabindex="-1" aria-labelledby="batchMentorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title" id="batchMentorModalLabel">
+                    <i class="bi bi-person-plus me-2"></i>批量分配导师
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    您将为 <span id="selectedMentorCount" class="fw-bold">0</span> 个新人分配导师
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-medium">选择导师</label>
+                    <select id="batchMentorSelect" class="form-select form-select-lg">
+                        <option value="">请选择导师</option>
+                        {% for mentor in mentors %}
+                        <option value="{{ mentor.id }}">{{ mentor.real_name or mentor.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmBatchMentorBtn">
+                    <i class="bi bi-check-lg me-1"></i> 确认分配
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 成功提示模态框 -->
+<div class="modal fade" id="successModal" tabindex="-1" aria-labelledby="successModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title" id="successModalLabel">
+                    <i class="bi bi-check-circle me-2"></i>操作成功
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <p id="successMessage" class="mb-0"></p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-success" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 错误提示模态框 -->
+<div class="modal fade" id="errorModal" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white border-0">
+                <h5 class="modal-title" id="errorModalLabel">
+                    <i class="bi bi-exclamation-triangle me-2"></i>操作失败
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <p id="errorMessage" class="mb-0"></p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-danger" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 获取CSRF token
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    
+    // 新人数据，用于填充模态框
+    const newcomersData = {
+        {% for newcomer in newcomers %}
+        {{ newcomer.id }}: {
+            department_id: {{ newcomer.department_id or 'null' }},
+            mentor_id: {{ newcomer.mentor_id or 'null' }}
+        },
+        {% endfor %}
+    };
+    
+    // 显示分配模态框
+    window.showAssignmentModal = function(userId) {
+        // 设置用户ID
+        document.getElementById('assignmentUserId').value = userId;
+        
+        // 重置表单
+        document.getElementById('assignmentDepartment').value = '';
+        document.getElementById('assignmentMentor').value = '';
+        
+        // 如果有数据，填充当前值
+        if (newcomersData[userId]) {
+            const data = newcomersData[userId];
+            if (data.department_id) {
+                document.getElementById('assignmentDepartment').value = data.department_id;
+            }
+            if (data.mentor_id) {
+                document.getElementById('assignmentMentor').value = data.mentor_id;
+            }
+        }
+        
+        // 设置表单action
+        document.getElementById('assignmentForm').action = `/admin/newcomer/assignment/${userId}`;
+        
+        // 显示模态框
+        const assignmentModal = new bootstrap.Modal(document.getElementById('assignmentModal'));
+        assignmentModal.show();
+    };
+    
+    // 处理分配表单提交
+    document.getElementById('assignmentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const userId = formData.get('user_id');
+        
+        // AJAX请求更新分配信息
+        fetch(`/admin/newcomer/assignment/${userId}`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 处理响应
+            if (data.success) {
+                // 关闭模态框
+                const assignmentModal = bootstrap.Modal.getInstance(document.getElementById('assignmentModal'));
+                assignmentModal.hide();
+                
+                // 显示成功消息
+                showSuccessModal(data.message);
+                
+                // 延迟刷新页面
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                showErrorModal(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorModal('操作失败，请稍后重试');
+        });
+    });
+    
+    // 全选/取消全选
+    document.getElementById('selectAll').addEventListener('click', function() {
+        const checkboxes = document.querySelectorAll('.newcomer-checkbox');
+        const selectAllBtn = document.getElementById('selectAll');
+        
+        if (checkboxes.length === Array.from(checkboxes).filter(cb => cb.checked).length) {
+            // 如果全部选中，则取消全选
+            checkboxes.forEach(checkbox => checkbox.checked = false);
+            selectAllBtn.innerHTML = '<input class="form-check-input" type="checkbox" id="selectAll">';
+        } else {
+            // 否则全选
+            checkboxes.forEach(checkbox => checkbox.checked = true);
+            selectAllBtn.innerHTML = '<input class="form-check-input" type="checkbox" id="selectAll" checked>';
+        }
+        
+        updateBatchButtonState();
+    });
+    
+    // 监听复选框变化
+    document.querySelectorAll('.newcomer-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', updateBatchButtonState);
+    });
+    
+    // 更新批量按钮状态
+    function updateBatchButtonState() {
+        const selectedCount = document.querySelectorAll('.newcomer-checkbox:checked').length;
+        const batchApproveBtn = document.getElementById('batchApproveBtn');
+        const batchAssignMentorBtn = document.getElementById('batchAssignMentorBtn');
+        
+        if (selectedCount > 0) {
+            batchApproveBtn.style.display = 'inline-block';
+            batchAssignMentorBtn.style.display = 'inline-block';
+        } else {
+            batchApproveBtn.style.display = 'none';
+            batchAssignMentorBtn.style.display = 'none';
+        }
+    }
+    
+    // 批量转正
+    document.getElementById('batchApproveBtn').addEventListener('click', function() {
+        const selectedNewcomers = Array.from(document.querySelectorAll('.newcomer-checkbox:checked'))
+            .map(cb => cb.value);
+        
+        // 更新模态框中的选中数量
+        document.getElementById('selectedApproveCount').textContent = selectedNewcomers.length;
+        
+        // 显示转正模态框
+        const approveModal = new bootstrap.Modal(document.getElementById('batchApproveModal'));
+        approveModal.show();
+    });
+    
+    // 确认批量转正
+    document.getElementById('confirmBatchApproveBtn').addEventListener('click', function() {
+        const selectedNewcomers = Array.from(document.querySelectorAll('.newcomer-checkbox:checked'))
+            .map(cb => cb.value);
+        
+        // 创建表单数据
+        const formData = new FormData();
+        formData.append('employment_status', '已转正');
+        selectedNewcomers.forEach(newcomerId => {
+            formData.append('user_ids[]', newcomerId);
+        });
+        
+        // AJAX请求批量更新状态
+        fetch('/admin/batch-update-newcomer-status', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 处理响应并刷新页面
+            if (data.success) {
+                // 关闭模态框
+                const approveModal = bootstrap.Modal.getInstance(document.getElementById('batchApproveModal'));
+                approveModal.hide();
+                
+                // 显示成功消息
+                showSuccessModal(data.message);
+                
+                // 延迟刷新页面
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                showErrorModal(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorModal('操作失败，请稍后重试');
+        });
+    });
+    
+    // 批量分配导师
+    document.getElementById('batchAssignMentorBtn').addEventListener('click', function() {
+        const selectedNewcomers = Array.from(document.querySelectorAll('.newcomer-checkbox:checked'))
+            .map(cb => cb.value);
+        
+        // 更新模态框中的选中数量
+        document.getElementById('selectedMentorCount').textContent = selectedNewcomers.length;
+        
+        // 显示导师选择模态框
+        const mentorModal = new bootstrap.Modal(document.getElementById('batchMentorModal'));
+        mentorModal.show();
+    });
+    
+    // 确认批量分配导师
+    document.getElementById('confirmBatchMentorBtn').addEventListener('click', function() {
+        const selectedMentor = document.getElementById('batchMentorSelect').value;
+        const selectedNewcomers = Array.from(document.querySelectorAll('.newcomer-checkbox:checked'))
+            .map(cb => cb.value);
+        
+        if (!selectedMentor) {
+            alert('请选择导师');
+            return;
+        }
+        
+        // 创建表单数据
+        const formData = new FormData();
+        formData.append('mentor_id', selectedMentor);
+        selectedNewcomers.forEach(newcomerId => {
+            formData.append('user_ids[]', newcomerId);
+        });
+        
+        // AJAX请求批量分配导师
+        fetch('/admin/batch-assign-mentor', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 处理响应并刷新页面
+            if (data.success) {
+                // 关闭模态框
+                const mentorModal = bootstrap.Modal.getInstance(document.getElementById('batchMentorModal'));
+                mentorModal.hide();
+                
+                // 显示成功消息
+                showSuccessModal(data.message);
+                
+                // 延迟刷新页面
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                showErrorModal(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorModal('操作失败，请稍后重试');
+        });
+    });
+});
+
+// 单个转正操作
+function approveNewcomer(newcomerId) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    
+    // 创建表单数据
+    const formData = new FormData();
+    formData.append('user_id', newcomerId);
+    formData.append('employment_status', '已转正');
+    
+    // AJAX请求更新状态
+    fetch('/admin/update-newcomer-status', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': csrfToken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        // 处理响应并刷新页面
+        if (data.success) {
+            showSuccessModal(data.message);
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showErrorModal(data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showErrorModal('操作失败，请稍后重试');
+    });
+}
+
+// 显示成功模态框
+function showSuccessModal(message) {
+    document.getElementById('successMessage').textContent = message;
+    const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+    successModal.show();
+}
+
+// 显示错误模态框
+function showErrorModal(message) {
+    document.getElementById('errorMessage').textContent = message;
+    const errorModal = new bootstrap.Modal(document.getElementById('errorModal'));
+    errorModal.show();
+}
+</script>
+{% endblock %}

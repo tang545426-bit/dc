@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}实习生管理{% endblock %}
+
+{% block extra_css %}
+<style>
+    .intern-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #17a2b8;
+        background-color: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .intern-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+    }
+    .intern-avatar {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 3px solid #f8f9fa;
+    }
+    .badge-role {
+        font-size: 0.7rem;
+        padding: 4px 8px;
+    }
+    .assignment-section {
+        background-color: #ffffff;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+        border: 1px solid #e9ecef;
+    }
+    .assignment-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 10px;
+    }
+    .no-assignment {
+        color: #dc3545;
+        font-style: italic;
+    }
+    .action-btn {
+        padding: 5px 10px;
+        font-size: 0.8rem;
+        margin-right: 5px;
+    }
+    .filter-section {
+        background-color: #ffffff;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 25px;
+        border: 1px solid #e9ecef;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .filter-title {
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #495057;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="bi bi-mortarboard-fill text-info me-2"></i>实习生管理
+        </h1>
+        <div>
+            <a href="{{ url_for('main.admin_user.user_management') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i>返回用户管理
+            </a>
+        </div>
+    </div>
+
+    <!-- 筛选区域 -->
+    <div class="filter-section">
+        <div class="filter-title"><i class="bi bi-funnel me-2"></i>筛选条件</div>
+        <form method="GET" action="{{ url_for('main.admin_user.intern_management') }}">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label for="username" class="form-label">姓名</label>
+                    <input type="text" class="form-control" id="username" name="username" 
+                           value="{{ search_params.get('username', '') }}" placeholder="输入实习生姓名">
+                </div>
+                <div class="col-md-3">
+                    <label for="department_id" class="form-label">部门</label>
+                    <select class="form-select" id="department_id" name="department_id">
+                        <option value="">全部部门</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}" {% if search_params.get('department_id')|int == dept.id %}selected{% endif %}>
+                            {{ dept.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="mentor_id" class="form-label">导师</label>
+                    <select class="form-select" id="mentor_id" name="mentor_id">
+                        <option value="">全部导师</option>
+                        {% for mentor in mentors %}
+                        <option value="{{ mentor.id }}" {% if search_params.get('mentor_id')|int == mentor.id %}selected{% endif %}>
+                            {{ mentor.username }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="industry" class="form-label">行业</label>
+                    <input type="text" class="form-control" id="industry" name="industry" 
+                           value="{{ search_params.get('industry', '') }}" placeholder="输入行业">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-2"></i>查询
+                    </button>
+                    <a href="{{ url_for('main.admin_user.intern_management') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-clockwise me-2"></i>重置
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- 实习生列表 -->
+    {% if interns %}
+    <div class="row">
+        {% for intern in interns %}
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="card intern-card h-100">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex align-items-center">
+                        <img src="https://ui-avatars.com/api/?name={{ intern.username }}&background=17a2b8&color=fff&size=60" 
+                             alt="{{ intern.username }}" class="intern-avatar me-3">
+                        <div>
+                            <h5 class="mb-0">{{ intern.username }}</h5>
+                            <span class="badge bg-primary badge-role">实习生</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">邮箱</small>
+                        <p class="mb-1">{{ intern.email }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">行业</small>
+                        <p class="mb-1">{{ intern.industry or '未设置' }}</p>
+                    </div>
+                    
+                    <!-- 当前分配信息 -->
+                    <div class="assignment-section">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="assignment-title">部门</div>
+                                {% if intern.department %}
+                                <div>{{ intern.department.name }}</div>
+                                {% else %}
+                                <div class="no-assignment">未分配</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <div class="assignment-title">导师</div>
+                                {% if intern.mentor %}
+                                <div>{{ intern.mentor.username }}</div>
+                                {% else %}
+                                <div class="no-assignment">未分配</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <div class="assignment-title">项目</div>
+                                {% if intern.projects %}
+                                <div>{{ intern.projects|length }} 个项目</div>
+                                {% else %}
+                                <div class="no-assignment">未分配</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary action-btn" 
+                                data-bs-toggle="modal" data-bs-target="#assignmentModal{{ intern.id }}">
+                            <i class="bi bi-pencil-square"></i> 分配
+                        </button>
+                        <a href="{{ url_for('main.admin_user.edit_user', user_id=intern.id) }}" 
+                           class="btn btn-sm btn-outline-secondary action-btn">
+                            <i class="bi bi-person-gear"></i> 编辑
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 分配模态框 -->
+        <div class="modal fade" id="assignmentModal{{ intern.id }}" tabindex="-1" aria-labelledby="assignmentModalLabel{{ intern.id }}" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="assignmentModalLabel{{ intern.id }}">
+                            <i class="bi bi-person-plus-fill text-primary me-2"></i>分配实习生 - {{ intern.username }}
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form method="POST" action="{{ url_for('main.admin_user.assign_intern', intern_id=intern.id) }}">
+                        <div class="modal-body">
+                            <div class="mb-4">
+                                <label for="department_{{ intern.id }}" class="form-label">分配部门</label>
+                                <select class="form-select" id="department_{{ intern.id }}" name="department_id">
+                                    <option value="">请选择部门</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}" {% if intern.department and intern.department.id == dept.id %}selected{% endif %}>
+                                        {{ dept.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="mentor_{{ intern.id }}" class="form-label">分配导师</label>
+                                <select class="form-select" id="mentor_{{ intern.id }}" name="mentor_id">
+                                    <option value="">请选择导师</option>
+                                    {% for mentor in mentors %}
+                                    <option value="{{ mentor.id }}" {% if intern.mentor and intern.mentor.id == mentor.id %}selected{% endif %}>
+                                        {{ mentor.username }} ({{ mentor.role or '未分配' }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">分配项目</label>
+                                <div class="row">
+                                    {% for project in projects %}
+                                    <div class="col-md-6 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="{{ project.id }}" 
+                                                   id="project_{{ intern.id }}_{{ project.id }}" name="project_ids"
+                                                   {% if intern.projects and project.id in intern.projects|map(attribute='id')|list %}checked{% endif %}>
+                                            <label class="form-check-label" for="project_{{ intern.id }}_{{ project.id }}">
+                                                {{ project.name }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle me-2"></i>保存分配
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-search text-muted" style="font-size: 3rem;"></i>
+        <h4 class="mt-3 text-muted">没有找到符合条件的实习生</h4>
+        <p class="text-muted">请尝试调整筛选条件或添加新的实习生用户</p>
+        <a href="{{ url_for('main.admin_user.user_management') }}" class="btn btn-primary mt-3" onclick="setTimeout(() => { document.querySelector('[data-bs-target=\"#addUserModal\"]').click(); }, 100);">
+            <i class="bi bi-person-plus-fill me-2"></i>添加新用户
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

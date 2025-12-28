@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-trash-fill text-danger me-2"></i> 已删除用户管理</h2>
+    <div>
+        <a href="{{ url_for('main.admin_user.user_management') }}" class="btn btn-outline-primary rounded-pill px-4">
+            <i class="bi bi-arrow-left me-2"></i> 返回用户管理
+        </a>
+    </div>
+</div>
+
+<!-- 用户统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">已删除用户数</h6>
+                        <h3 class="mb-0 text-danger">{{ users|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-danger opacity-50">
+                        <i class="bi bi-trash"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索表单 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0">
+        <h5 class="mb-0"><i class="bi bi-search me-2"></i> 搜索条件</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label for="username" class="form-label">用户名</label>
+                <input type="text" class="form-control" id="username" name="username" 
+                       value="{{ search_params.get('username', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label for="department_id" class="form-label">部门</label>
+                <select class="form-select" id="department_id" name="department_id">
+                    <option value="">全部部门</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if search_params.get('department_id')|int == dept.id %}selected{% endif %}>
+                        {{ dept.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="role" class="form-label">角色</label>
+                <select class="form-select" id="role" name="role">
+                    <option value="">全部角色</option>
+                    {% for role_item in roles %}
+                    <option value="{{ role_item }}" {% if search_params.get('role') == role_item %}selected{% endif %}>
+                        {{ role_item }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="industry" class="form-label">行业</label>
+                <input type="text" class="form-control" id="industry" name="industry" 
+                       value="{{ search_params.get('industry', '') }}">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                    <i class="bi bi-search me-2"></i> 搜索
+                </button>
+                <a href="{{ url_for('main.admin_user.inactive_users') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                    <i class="bi bi-arrow-clockwise me-2"></i> 重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 用户列表 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0">
+        <h5 class="mb-0"><i class="bi bi-people me-2"></i> 已删除用户列表</h5>
+    </div>
+    <div class="card-body">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>用户信息</th>
+                        <th>角色</th>
+                        <th>部门</th>
+                        <th>导师</th>
+                        <th>行业</th>
+                        <th class="text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center text-white me-3">
+                                    {{ user.username[0].upper() }}
+                                </div>
+                                <div>
+                                    <h6 class="mb-0">{{ user.username }}</h6>
+                                    <small class="text-muted">{{ user.email }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if user.role %}
+                            <span class="badge bg-secondary">{{ user.role }}</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">未分配</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.department %}
+                            <span class="badge bg-light text-dark">{{ user.department.name }}</span>
+                            {% else %}
+                            <span class="text-muted">未分配</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.mentor %}
+                            <span class="badge bg-light text-dark">{{ user.mentor.username }}</span>
+                            {% else %}
+                            <span class="text-muted">无</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.industry %}
+                            <span class="badge bg-light text-dark">{{ user.industry }}</span>
+                            {% else %}
+                            <span class="text-muted">未设置</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('main.admin_user.restore_user', user_id=user.id) }}" 
+                                   class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-eye"></i>
+                                    恢复可见
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="mb-3">
+                <i class="bi bi-trash text-muted" style="font-size: 3rem;"></i>
+            </div>
+            <h5 class="text-muted">没有已删除的用户</h5>
+            <p class="text-muted">所有用户都是正常状态</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

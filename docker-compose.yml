@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    volumes:
+      - ./app:/app/app
+    ports:
+      - "5000:5000"  # 直接暴露 Flask 端口，便于调试
+    environment:
+      DATABASE_URL: mysql://root:liliao1122@localhost:3306/daily_report
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./app/static:/app/app/static
+    depends_on:
+      - web

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}新建项目{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">新建项目</h6>
+                    <a href="{{ url_for('project.project_list') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>返回
+                    </a>
+                </div>
+                <div class="card-body">
+                    <form method="POST" novalidate>
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.name.id }}" class="form-label">项目名称 <span class="text-danger">*</span></label>
+                                {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                                {% if form.name.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.name.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.industry.id }}" class="form-label">所属行业</label>
+                                {{ form.industry(class="form-select" + (" is-invalid" if form.industry.errors else "")) }}
+                                {% if form.industry.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.industry.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.description.id }}" class="form-label">项目描述</label>
+                            {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows="3") }}
+                            {% if form.description.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.description.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.department_id.id }}" class="form-label">所属部门 <span class="text-danger">*</span></label>
+                                {{ form.department_id(class="form-select" + (" is-invalid" if form.department_id.errors else "")) }}
+                                {% if form.department_id.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.department_id.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.parent_id.id }}" class="form-label">父项目</label>
+                                {{ form.parent_id(class="form-select" + (" is-invalid" if form.parent_id.errors else "")) }}
+                                {% if form.parent_id.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.parent_id.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.project_manager_id.id }}" class="form-label">项目经理 <span class="text-danger">*</span></label>
+                                {{ form.project_manager_id(class="form-select" + (" is-invalid" if form.project_manager_id.errors else "")) }}
+                                {% if form.project_manager_id.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.project_manager_id.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.project_group_manager_id.id }}" class="form-label">项目群经理</label>
+                                {{ form.project_group_manager_id(class="form-select" + (" is-invalid" if form.project_group_manager_id.errors else "")) }}
+                                {% if form.project_group_manager_id.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.project_group_manager_id.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-check">
+                                {{ form.is_active(class="form-check-input") }}
+                                <label class="form-check-label" for="{{ form.is_active.id }}">
+                                    项目状态为活跃
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-end">
+                            <a href="{{ url_for('project.project_list') }}" class="btn btn-secondary me-2">取消</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle me-1"></i>创建项目
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

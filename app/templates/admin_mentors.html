@@ -1,0 +1,700 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-person-badge-fill text-success me-2"></i> 导师管理</h2>
+    <div>
+        <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addMentorModal">
+            <i class="bi bi-person-plus-lg me-2"></i> 添加导师
+        </button>
+    </div>
+</div>
+
+<!-- 导师统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">总导师数</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ mentors|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-success">
+                        <i class="bi bi-person-badge"></i>
+                    </div>
+                </div>
+                <div id="noMenteesMessage" class="text-center py-4" style="display: none;">
+                    <i class="bi bi-person-x text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-2">该导师暂未指导任何实习生</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">项目经理</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ mentors|selectattr('role', 'equalto', '项目经理')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-primary">
+                        <i class="bi bi-briefcase"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">实施顾问</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ mentors|selectattr('role', 'equalto', '实施顾问')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-info">
+                        <i class="bi bi-diagram-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">指导实习生</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">
+                            {% set total_mentees = 0 %}
+                            {% for mentor in mentors %}
+                                {% set total_mentees = total_mentees + mentor.mentees|length %}
+                            {% endfor %}
+                            {{ total_mentees }}
+                        </h3>
+                    </div>
+                    <div class="fs-1 text-warning">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索表单 -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0"><i class="bi bi-funnel me-2"></i> 筛选条件</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">姓名</label>
+                    <input type="text" name="username" class="form-control" placeholder="输入姓名" value="{{ current_filter.username or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">角色</label>
+                    <select name="role" class="form-select">
+                        <option value="">全部角色</option>
+                        {% for role in roles %}
+                        <option value="{{ role }}" {% if current_filter.role == role %}selected{% endif %}>{{ role }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">部门</label>
+                    <select name="department_id" class="form-select">
+                        <option value="">全部部门</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}" {% if current_filter.department_id == dept.id|string %}selected{% endif %}>{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">人员标签</label>
+                    <select name="employment_status" class="form-select">
+                        <option value="">全部状态</option>
+                        {% for status in employment_statuses %}
+                        <option value="{{ status }}" {% if current_filter.employment_status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">行业</label>
+                    <input type="text" name="industry" class="form-control" placeholder="输入行业名称" value="{{ current_filter.industry or '' }}">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search me-2"></i> 查询
+                    </button>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <a href="{{ url_for('main.admin_user.mentor_management') }}" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-arrow-clockwise me-2"></i> 重置
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 导师列表 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i> 导师列表</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>用户信息</th>
+                        <th>角色</th>
+                        <th>部门</th>
+                        <th>行业</th>
+                        <th>状态</th>
+                        <th>指导实习生</th>
+                        <th class="text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mentor in mentors %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-success text-white me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                    {{ (mentor.real_name or mentor.username)[0] }}
+                                </div>
+                                <div>
+                                    <div class="fw-medium text-dark">{{ mentor.real_name or '未设置' }}</div>
+                                    <small class="text-muted">@{{ mentor.username }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if mentor.role == '项目经理' %}
+                            <span class="badge bg-primary rounded-pill px-3 py-2">
+                                <i class="bi bi-briefcase me-1"></i> {{ mentor.role }}
+                            </span>
+                            {% elif mentor.role == '实施顾问' %}
+                            <span class="badge bg-info rounded-pill px-3 py-2">
+                                <i class="bi bi-diagram-3 me-1"></i> {{ mentor.role }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                {{ mentor.role or '未分配' }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if mentor.department %}
+                            <span class="text-dark">{{ mentor.department.name }}</span>
+                            {% else %}
+                            <span class="text-muted">未分配</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if mentor.industry %}
+                            <span class="text-dark">{{ mentor.industry }}</span>
+                            {% else %}
+                            <span class="text-muted">未分配</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if mentor.employment_status == '已转正' %}
+                            <span class="badge bg-success rounded-pill px-3 py-2">
+                                <i class="bi bi-patch-check me-1"></i> {{ mentor.employment_status }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-warning rounded-pill px-3 py-2">
+                                <i class="bi bi-clock me-1"></i> {{ mentor.employment_status }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set mentees = mentor.mentees %}
+                            {% if mentees %}
+                            <span class="badge bg-info">{{ mentees|length }} 名</span>
+                            {% else %}
+                            <span class="text-muted">无</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-info view-mentees-btn" 
+                                        data-mentor-id="{{ mentor.id }}" 
+                                        data-mentor-name="{{ mentor.real_name or mentor.username }}"
+                                        data-bs-toggle="modal" data-bs-target="#viewMenteesModal">
+                                    <i class="bi bi-eye"></i> 查看
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-mentor-btn" 
+                                        data-user-id="{{ mentor.id }}" 
+                                        data-username="{{ mentor.username }}">
+                                    <i class="bi bi-person-dash"></i> 移除导师
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            {% if not mentors %}
+            <div class="text-center py-5">
+                <div class="mb-3">
+                    <i class="bi bi-person-badge text-muted" style="font-size: 3rem;"></i>
+                </div>
+                <h5 class="text-muted">暂无导师数据</h5>
+                <p class="text-muted">当前没有导师</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 添加导师模态框 -->
+<div class="modal fade" id="addMentorModal" tabindex="-1" aria-labelledby="addMentorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title" id="addMentorModalLabel">
+                    <i class="bi bi-person-plus me-2"></i>添加导师
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('main.admin_user.add_mentor') }}" id="add-mentor-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body py-4">
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="selectAllUsers">
+                            <label class="form-check-label" for="selectAllUsers">
+                                全选
+                            </label>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th width="40">选择</th>
+                                    <th>姓名</th>
+                                    <th>角色</th>
+                                    <th>部门</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="potential-mentors-list">
+                                <!-- 数据将通过JavaScript动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary px-4" id="confirm-add-mentor" disabled>
+                        <i class="bi bi-check-lg me-1"></i> 确认添加
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 确认移除导师模态框 -->
+<div class="modal fade" id="removeMentorModal" tabindex="-1" aria-labelledby="removeMentorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white border-0">
+                <h5 class="modal-title" id="removeMentorModalLabel">
+                    <i class="bi bi-person-dash me-2"></i>移除导师身份
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" id="remove-mentor-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="user_id" id="remove-mentor-id">
+                <div class="modal-body py-4">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        您确定要移除 <span id="remove-mentor-name" class="fw-bold"></span> 的导师身份吗？
+                    </div>
+                    <p class="mb-0">移除后，该用户将不再具备导师资格，但不会影响其其他权限。</p>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-danger px-4">
+                        <i class="bi bi-check-lg me-1"></i> 确认移除
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 查看导师所指导的实习生列表模态框 -->
+<div class="modal fade" id="viewMenteesModal" tabindex="-1" aria-labelledby="viewMenteesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-info text-white border-0">
+                <h5 class="modal-title" id="viewMenteesModalLabel">
+                    <i class="bi bi-people me-2"></i>查看导师指导的实习生
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <div class="mb-3">
+                    <h6 class="fw-bold">导师：<span id="mentorName" class="text-info"></span></h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>用户名</th>
+                                <th>部门</th>
+                                <th>入职日期</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menteesList">
+                            <!-- 数据将通过JavaScript动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 成功提示模态框 -->
+<div class="modal fade" id="successModal" tabindex="-1" aria-labelledby="successModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title" id="successModalLabel">
+                    <i class="bi bi-check-circle me-2"></i>操作成功
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <p id="successMessage" class="mb-0"></p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-success" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 错误提示模态框 -->
+<div class="modal fade" id="errorModal" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white border-0">
+                <h5 class="modal-title" id="errorModalLabel">
+                    <i class="bi bi-exclamation-triangle me-2"></i>操作失败
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <p id="errorMessage" class="mb-0"></p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-danger" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 获取CSRF token
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    
+    // 加载潜在导师列表 - 重新加载
+    loadPotentialMentors();
+    
+    // 全选/取消全选
+    document.getElementById('selectAllUsers').addEventListener('click', function() {
+        const checkboxes = document.querySelectorAll('#potential-mentors-list input[type="checkbox"]');
+        const selectAllBtn = document.getElementById('selectAllUsers');
+        
+        if (checkboxes.length === Array.from(checkboxes).filter(cb => cb.checked).length) {
+            // 如果全部选中，则取消全选
+            checkboxes.forEach(checkbox => checkbox.checked = false);
+            selectAllBtn.checked = false;
+        } else {
+            // 否则全选
+            checkboxes.forEach(checkbox => checkbox.checked = true);
+            selectAllBtn.checked = true;
+        }
+        
+        updateAddMentorButtonState();
+    });
+    
+    // 监听复选框变化
+    document.addEventListener('change', function(e) {
+        if (e.target.matches('#potential-mentors-list input[type="checkbox"]')) {
+            updateAddMentorButtonState();
+            
+            // 更新全选状态
+            const checkboxes = document.querySelectorAll('#potential-mentors-list input[type="checkbox"]');
+            const selectAllBtn = document.getElementById('selectAllUsers');
+            selectAllBtn.checked = checkboxes.length === Array.from(checkboxes).filter(cb => cb.checked).length;
+        }
+    });
+    
+    // 事件委托：处理查看实习生按钮点击
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.view-mentees-btn')) {
+            const btn = e.target.closest('.view-mentees-btn');
+            const mentorId = btn.getAttribute('data-mentor-id');
+            const mentorName = btn.getAttribute('data-mentor-name');
+            viewMentees(mentorId, mentorName);
+        }
+        
+        // 事件委托：处理移除导师按钮点击
+        if (e.target.closest('.remove-mentor-btn')) {
+            const btn = e.target.closest('.remove-mentor-btn');
+            const userId = btn.getAttribute('data-user-id');
+            const username = btn.getAttribute('data-username');
+            confirmRemoveMentor(userId, username);
+        }
+    });
+    
+    // 处理添加导师表单提交
+    document.getElementById('add-mentor-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const selectedUsers = Array.from(document.querySelectorAll('#potential-mentors-list input[type="checkbox"]:checked'))
+            .map(cb => cb.value);
+        
+        if (selectedUsers.length === 0) {
+            showErrorModal('请至少选择一个用户');
+            return;
+        }
+        
+        // 创建表单数据
+        const formData = new FormData();
+        formData.append('user_ids', selectedUsers.join(','));
+        
+        // AJAX请求添加导师
+        fetch('{{ url_for('main.admin_user.add_mentor') }}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 处理响应并刷新页面
+            if (data.success) {
+                // 关闭模态框
+                const addModal = bootstrap.Modal.getInstance(document.getElementById('addMentorModal'));
+                addModal.hide();
+                
+                // 显示成功消息
+                showSuccessModal(data.message);
+                
+                // 延迟刷新页面
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                showErrorModal(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorModal('操作失败，请稍后重试');
+        });
+    });
+    
+    // 处理移除导师表单提交
+    document.getElementById('remove-mentor-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const userId = document.getElementById('remove-mentor-id').value;
+        
+        // AJAX请求移除导师
+        fetch('{{ url_for("main.admin_user.remove_mentor", user_id=0) }}'.replace('0', userId), {
+            method: 'POST',
+            body: new FormData(this),
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 处理响应并刷新页面
+            if (data.success) {
+                // 关闭模态框
+                const removeModal = bootstrap.Modal.getInstance(document.getElementById('removeMentorModal'));
+                removeModal.hide();
+                
+                // 显示成功消息
+                showSuccessModal(data.message);
+                
+                // 延迟刷新页面
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                showErrorModal(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorModal('操作失败，请稍后重试');
+        });
+    });
+    
+    // 更新添加导师按钮状态
+    function updateAddMentorButtonState() {
+        const selectedCount = document.querySelectorAll('#potential-mentors-list input[type="checkbox"]:checked').length;
+        const addBtn = document.getElementById('confirm-add-mentor');
+        
+        addBtn.disabled = selectedCount === 0;
+    }
+    
+    // 加载潜在导师列表
+    function loadPotentialMentors() {
+        fetch('{{ url_for("main.admin_user.potential_mentors") }}')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('potential-mentors-list');
+                tbody.innerHTML = '';
+                
+                data.users.forEach(user => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="user_ids" value="${user.id}">
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-primary text-white me-2 rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                                    ${(user.real_name || user.username)[0]}
+                                </div>
+                                <div>
+                                    <div class="fw-medium">${user.real_name || '未设置'}</div>
+                                    <small class="text-muted">@${user.username}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">${user.role || '未分配'}</span>
+                        </td>
+                        <td>
+                            ${user.department ? `<span class="text-dark">${user.department.name}</span>` : '<span class="text-muted">未分配</span>'}
+                        </td>
+                        <td>
+                            <span class="badge ${user.employment_status === '已转正' ? 'bg-success' : 'bg-warning'}">${user.employment_status}</span>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                
+                updateAddMentorButtonState();
+            })
+            .catch(error => {
+                console.error('Error loading potential mentors:', error);
+            });
+    }
+
+    // 查看导师所指导的实习生列表
+    function viewMentees(mentorId, mentorName) {
+        // 设置导师姓名
+        document.getElementById('mentorName').textContent = mentorName;
+        
+        // 发送AJAX请求获取实习生列表
+        fetch(`/admin/get-mentor-mentees/${mentorId}`, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            const menteesList = document.getElementById('menteesList');
+            const noMenteesMessage = document.getElementById('noMenteesMessage');
+            
+            // 清空现有内容
+            menteesList.innerHTML = '';
+            
+            if (data.mentees && data.mentees.length > 0) {
+                // 有实习生数据，显示表格
+                const tableContainer = menteesList.closest('.table-responsive');
+                tableContainer.style.display = 'block';
+                noMenteesMessage.style.display = 'none';
+                
+                // 添加实习生数据
+                data.mentees.forEach(mentee => {
+                    const row = document.createElement('tr');
+                    
+                    // 状态徽章
+                    let statusBadge = '';
+                    if (mentee.employment_status === '已转正') {
+                        statusBadge = '<span class="badge bg-success rounded-pill px-3 py-2"><i class="bi bi-patch-check me-1"></i>已转正</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-warning rounded-pill px-3 py-2"><i class="bi bi-clock me-1"></i>实习生</span>';
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${mentee.real_name || '-'}</td>
+                        <td>${mentee.username}</td>
+                        <td>${mentee.department ? mentee.department.name : '-'}</td>
+                        <td>${mentee.hire_date || '-'}</td>
+                        <td>${statusBadge}</td>
+                    `;
+                    
+                    menteesList.appendChild(row);
+                });
+            } else {
+                // 没有实习生数据，显示提示信息
+                const tableContainer = menteesList.closest('.table-responsive');
+                tableContainer.style.display = 'none';
+                noMenteesMessage.style.display = 'block';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorModal('获取实习生列表失败，请稍后重试');
+        });
+    }
+
+    // 确认移除导师
+    function confirmRemoveMentor(userId, username) {
+        document.getElementById('remove-mentor-id').value = userId;
+        document.getElementById('remove-mentor-name').textContent = username;
+        document.getElementById('remove-mentor-form').action = '{{ url_for("main.admin_user.remove_mentor", user_id=0) }}'.replace('0', userId);
+        
+        const removeModal = new bootstrap.Modal(document.getElementById('removeMentorModal'));
+        removeModal.show();
+    }
+
+    // 显示成功模态框
+    function showSuccessModal(message) {
+        document.getElementById('successMessage').textContent = message;
+        const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+        successModal.show();
+    }
+
+    // 显示错误模态框
+    function showErrorModal(message) {
+        document.getElementById('errorMessage').textContent = message;
+        const errorModal = new bootstrap.Modal(document.getElementById('errorModal'));
+        errorModal.show();
+    }
+});
+</script>
+{% endblock %}

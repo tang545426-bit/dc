@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0 text-dark">
+                    <i class="bi bi-people me-2 text-primary"></i>下属日报管理
+                </h1>
+                <div>
+                    <span class="badge bg-light text-primary px-3 py-2">
+                        <i class="bi bi-file-earmark-text me-1"></i>共 {{ reports|length }} 条记录
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 筛选表单 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 text-primary">
+                        <i class="bi bi-funnel me-2"></i>筛选条件
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="GET">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label for="username" class="form-label fw-semibold">
+                                    <i class="bi bi-person me-2 text-primary"></i>用户名
+                                </label>
+                                <input type="text" name="username" id="username" placeholder="输入用户名" 
+                                       class="form-control form-control-lg" value="{{ request.args.get('username', '') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="department_id" class="form-label fw-semibold">
+                                    <i class="bi bi-building me-2 text-primary"></i>部门
+                                </label>
+                                <select name="department_id" id="department_id" class="form-select form-select-lg">
+                                    <option value="">所有部门</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}" {{ 'selected' if request.args.get('department_id') == dept.id|string }}>{{ dept.get_full_path() }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="start_date" class="form-label fw-semibold">
+                                    <i class="bi bi-calendar-range me-2 text-primary"></i>开始日期
+                                </label>
+                                <input type="date" name="start_date" id="start_date" 
+                                       class="form-control form-control-lg" value="{{ request.args.get('start_date', '') }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="end_date" class="form-label fw-semibold">
+                                    <i class="bi bi-calendar-range me-2 text-primary"></i>结束日期
+                                </label>
+                                <input type="date" name="end_date" id="end_date" 
+                                       class="form-control form-control-lg" value="{{ request.args.get('end_date', '') }}">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary btn-lg w-100">
+                                    <i class="bi bi-search me-1"></i>筛选
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h5 class="mb-0 text-primary">
+                                <i class="bi bi-list-ul me-2"></i>日报列表
+                            </h5>
+                        </div>
+                        <div class="col-auto">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-primary active">全部</button>
+                                <button type="button" class="btn btn-outline-primary">待审核</button>
+                                <button type="button" class="btn btn-outline-primary">已通过</button>
+                                <button type="button" class="btn btn-outline-primary">已驳回</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">
+                                        <i class="bi bi-person me-1"></i>员工
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-building me-1"></i>部门
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-calendar-date me-1"></i>日期
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-flag me-1"></i>状态
+                                    </th>
+                                    <th scope="col" class="text-center">
+                                        <i class="bi bi-gear me-1"></i>操作
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in reports %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded-circle p-2 me-2">
+                                                <i class="bi bi-person-fill text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold">{{ report.user.username }}</div>
+                                                <small class="text-muted">{{ report.user.role }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">
+                                            {{ report.user.department.get_full_path() if report.user.department else '未分配' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded-circle p-2 me-2">
+                                                <i class="bi bi-calendar3 text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold">{{ report.date }}</div>
+                                                <small class="text-muted">{{ report.date|days_ago }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if report.status == 'approved' %}
+                                            <span class="badge bg-success-subtle text-success px-3 py-2">
+                                                <i class="bi bi-check-circle me-1"></i>已通过
+                                            </span>
+                                        {% elif report.status == 'rejected' %}
+                                            <span class="badge bg-danger-subtle text-danger px-3 py-2">
+                                                <i class="bi bi-x-circle me-1"></i>已驳回
+                                            </span>
+                                        {% elif report.status == 'draft' %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-3 py-2">
+                                                <i class="bi bi-pencil me-1"></i>草稿
+                                            </span>
+                                        {% elif report.status == 'mentor_approved' %}
+                                            <span class="badge bg-info-subtle text-info px-3 py-2">
+                                                <i class="bi bi-person-check me-1"></i>导师已审批
+                                            </span>
+                                        {% elif report.status == 'pm_approved' %}
+                                            <span class="badge bg-primary-subtle text-primary px-3 py-2">
+                                                <i class="bi bi-person-badge me-1"></i>项目经理已审批
+                                            </span>
+                                        {% elif report.status == 'ppm_approved' %}
+                                            <span class="badge bg-info-subtle text-info px-3 py-2">
+                                                <i class="bi bi-person-badge-fill me-1"></i>父项目经理已审批
+                                            </span>
+                                        {% elif report.status == 'pgm_approved' %}
+                                            <span class="badge bg-info-subtle text-info px-3 py-2">
+                                                <i class="bi bi-person-badge-fill me-1"></i>项目群经理已审批
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning-subtle text-warning px-3 py-2">
+                                                <i class="bi bi-clock me-1"></i>待审核
+                                            </span>
+                                        {% endif %}
+                                        
+                                        <!-- 审批进度指示器 -->
+                                        {% if report.status != 'draft' %}
+                                        <div class="mt-1">
+                                            {% if report.user.role == '实习生' %}
+                                                <span class="workflow-step {% if report.mentor_approved_at %}step-completed{% elif report.status == 'pending' %}step-current{% else %}step-pending{% endif %}" title="导师审批"></span>
+                                                <span class="workflow-step {% if report.pm_approved_at %}step-completed{% elif report.status == 'mentor_approved' %}step-current{% else %}step-pending{% endif %}" title="项目经理审批"></span>
+                                                {% if report.project and report.project.parent and report.project.parent.project_manager %}
+                                                <span class="workflow-step {% if report.ppm_approved_at %}step-completed{% elif report.status == 'pm_approved' %}step-current{% else %}step-pending{% endif %}" title="父项目项目经理审批"></span>
+                                                <span class="workflow-step {% if report.final_approved_at %}step-completed{% elif report.status == 'ppm_approved' %}step-current{% else %}step-pending{% endif %}" title="部门负责人审批"></span>
+                                                {% else %}
+                                                <span class="workflow-step {% if report.final_approved_at %}step-completed{% elif report.status == 'pm_approved' %}step-current{% else %}step-pending{% endif %}" title="部门负责人审批"></span>
+                                                {% endif %}
+                                            {% elif report.user.role == '实施顾问' %}
+                                                <span class="workflow-step {% if report.pm_approved_at %}step-completed{% elif report.status == 'pending' %}step-current{% else %}step-pending{% endif %}" title="项目经理审批"></span>
+                                                {% if report.project and report.project.parent and report.project.parent.project_manager %}
+                                                <span class="workflow-step {% if report.ppm_approved_at %}step-completed{% elif report.status == 'pm_approved' %}step-current{% else %}step-pending{% endif %}" title="父项目项目经理审批"></span>
+                                                <span class="workflow-step {% if report.final_approved_at %}step-completed{% elif report.status == 'ppm_approved' %}step-current{% else %}step-pending{% endif %}" title="部门负责人审批"></span>
+                                                {% else %}
+                                                <span class="workflow-step {% if report.final_approved_at %}step-completed{% elif report.status == 'pm_approved' %}step-current{% else %}step-pending{% endif %}" title="部门负责人审批"></span>
+                                                {% endif %}
+                                            {% elif report.user.role == '项目经理' %}
+                                                <span class="workflow-step {% if report.pgm_approved_at %}step-completed{% elif report.status == 'pending' %}step-current{% else %}step-pending{% endif %}" title="项目群经理审批"></span>
+                                                <span class="workflow-step {% if report.final_approved_at %}step-completed{% elif report.status == 'pgm_approved' %}step-current{% else %}step-pending{% endif %}" title="部门负责人审批"></span>
+                                            {% elif report.user.role == '超级管理员' %}
+                                                <span class="workflow-step {% if report.final_approved_at %}step-completed{% elif report.status == 'pending' %}step-current{% else %}step-pending{% endif %}" title="自审批"></span>
+                                            {% else %}
+                                                <span class="workflow-step {% if report.final_approved_at %}step-completed{% elif report.status == 'pending' %}step-current{% else %}step-pending{% endif %}" title="部门负责人审批"></span>
+                                            {% endif %}
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{{ url_for('main.daily.view_report_detail', report_id=report.id) }}" 
+                                               class="btn btn-outline-primary" title="查看详情">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="{{ url_for('main.report.weekly_report', user_id=report.user_id, year=report.date.year, week=report.date.isocalendar()[1]) }}" 
+                                               class="btn btn-outline-secondary" title="查看周报">
+                                                <i class="bi bi-calendar-week"></i>
+                                            </a>
+                                            {% if report.status == 'pending' %}
+                                            <button type="button" class="btn btn-outline-success" title="批准">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger" title="驳回">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5">
+                                        <div class="text-muted">
+                                            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                                            暂无符合条件的日报
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted">
+                                显示 1-{{ reports|length }} 条，共 {{ reports|length }} 条记录
+                            </small>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('main.common.dashboard') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>返回
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

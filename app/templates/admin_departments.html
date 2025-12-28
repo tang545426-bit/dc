@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-diagram-3-fill text-primary me-2"></i> 部门管理</h2>
+    <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addDeptModal">
+        <i class="bi bi-plus-lg me-2"></i> 新增部门
+    </button>
+</div>
+
+<!-- 部门统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">总部门数</h6>
+                        <h3 class="mb-0 text-primary">{{ departments|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-primary opacity-50">
+                        <i class="bi bi-building"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">顶级部门数</h6>
+                        <h3 class="mb-0 text-success">{{ departments|selectattr('parent_id', 'none')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-success opacity-50">
+                        <i class="bi bi-diagram-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">子部门数</h6>
+                        <h3 class="mb-0 text-info">{{ departments|selectattr('parent_id')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-info opacity-50">
+                        <i class="bi bi-diagram-2"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 部门列表 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i> 部门结构</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>部门名称</th>
+                        <th>负责人</th>
+                        <th class="text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% macro render_dept(dept, level=0) %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div style="width: {{ level * 30 }}px;"></div>
+                                {% if level > 0 %}
+                                <i class="bi bi-arrow-right-short text-muted me-2"></i>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-medium">{{ dept.name }}</div>
+                                    <small class="text-muted">{{ dept.get_full_path() }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if dept.manager %}
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                    {{ dept.manager.real_name[0] if dept.manager.real_name else dept.manager.username[0] }}
+                                </div>
+                                <div>
+                                    <div class="fw-medium">{{ dept.manager.real_name or dept.manager.username }}</div>
+                                    <small class="text-muted">{{ dept.manager.username }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">未设置</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editDeptModal{{ dept.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <a href="{{ url_for('main.admin_dept.delete_department', dept_id=dept.id) }}" 
+                                   class="btn btn-sm btn-outline-danger" onclick="return confirm('确定删除此部门吗？')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% for child in dept.children %}
+                        {{ render_dept(child, level + 1) }}
+                    {% endfor %}
+                    {% endmacro %}
+
+                    {% for dept in departments if not dept.parent %}
+                        {{ render_dept(dept) }}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 新增部门模态框 -->
+<div class="modal fade" id="addDeptModal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="{{ url_for('main.admin_dept.add_department') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-header bg-primary text-white border-0">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>新增部门</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">部门名称</label>
+                        <input type="text" name="name" class="form-control form-control-lg" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">上级部门</label>
+                        <select name="parent_id" class="form-select form-select-lg" id="addParent">
+                            <option value="">无（顶级部门）</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.get_full_path() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">负责人</label>
+                        <select name="manager_id" class="form-select form-select-lg" id="addManager">
+                            <option value="">无</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}">{{ user.real_name or user.username }} ({{ user.username }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg me-1"></i> 保存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑部门模态框 -->
+{% for dept in departments %}
+<div class="modal fade" id="editDeptModal{{ dept.id }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="{{ url_for('main.admin_dept.edit_department', dept_id=dept.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-header bg-primary text-white border-0">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>编辑部门：{{ dept.name }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">部门名称</label>
+                        <input type="text" name="name" class="form-control form-control-lg" value="{{ dept.name }}" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">负责人</label>
+                        <select name="manager_id" class="form-select form-select-lg" id="editManager{{ dept.id }}">
+                            <option value="">无</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}" {{ 'selected' if user.id == dept.manager_id }}>{{ user.real_name or user.username }} ({{ user.username }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg me-1"></i> 保存修改
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

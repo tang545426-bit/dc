@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}用户权限管理{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-key-fill text-primary me-2"></i> 用户权限管理</h2>
+</div>
+
+<!-- 用户统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">总用户数</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">未分配角色</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|selectattr('role', 'equalto', None)|list|length + users|selectattr('role', 'equalto', '')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-warning">
+                        <i class="bi bi-person-x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">未分配部门</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|selectattr('department_id', 'equalto', None)|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-info">
+                        <i class="bi bi-building-x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">已删除用户</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|selectattr('deleted')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-secondary">
+                        <i class="bi bi-person-x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 用户列表页签 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4">
+        <ul class="nav nav-tabs card-header-tabs" id="userTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="unassigned-role-tab" data-bs-toggle="tab" data-bs-target="#unassigned-role" type="button" role="tab" aria-controls="unassigned-role" aria-selected="true">
+                    <i class="bi bi-person-x me-2"></i>未分配角色 ({{ users|selectattr('role', 'equalto', None)|list|length + users|selectattr('role', 'equalto', '')|list|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="unassigned-dept-tab" data-bs-toggle="tab" data-bs-target="#unassigned-dept" type="button" role="tab" aria-controls="unassigned-dept" aria-selected="false">
+                    <i class="bi bi-building-x me-2"></i>未分配部门 ({{ users|selectattr('department_id', 'equalto', None)|list|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="permission-modify-tab" data-bs-toggle="tab" data-bs-target="#permission-modify" type="button" role="tab" aria-controls="permission-modify" aria-selected="false">
+                    <i class="bi bi-pencil-square me-2"></i>权限修改
+                </button>
+            </li>
+        </ul>
+    </div>
+    <div class="card-body">
+        <div class="tab-content" id="userTabsContent">
+            <!-- 未分配角色页签 -->
+            <div class="tab-pane fade show active" id="unassigned-role" role="tabpanel" aria-labelledby="unassigned-role-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">未分配角色的用户</h5>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary me-2" id="selectAllRole">
+                            <i class="bi bi-check-all me-1"></i> 全选
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger me-2" id="batchAssignRoleBtn" disabled>
+                            <i class="bi bi-person-badge me-1"></i> 批量分配角色
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="40">
+                                    <input type="checkbox" class="form-check-input" id="selectAllRoleCheckbox">
+                                </th>
+                                <th>用户名</th>
+                                <th>真实姓名</th>
+                                <th>邮箱</th>
+                                <th>角色</th>
+                                <th>部门</th>
+                                <th>状态</th>
+                                <th class="text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            {% if not user.role or user.role == '' %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="form-check-input user-checkbox-role" value="{{ user.id }}">
+                                </td>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.real_name or '-' }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>
+                                    <span class="badge bg-light text-dark rounded-pill px-3 py-2">
+                                        <i class="bi bi-dash-circle me-1"></i> 未分配
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if user.department %}
+                                    <div>
+                                        <div class="fw-medium">{{ user.department.name }}</div>
+                                        <small class="text-muted">{{ user.department.get_full_path() }}</small>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">未分配</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.deleted %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-2">
+                                        <i class="bi bi-trash me-1"></i> 已删除
+                                    </span>
+                                    {% elif not user.is_active %}
+                                    <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                        <i class="bi bi-x-circle me-1"></i> 已停用
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2">
+                                        <i class="bi bi-check-circle me-1"></i> 正常
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-primary edit-permissions-btn" 
+                                            data-user-id="{{ user.id }}"
+                                            data-username="{{ user.username }}"
+                                            data-real-name="{{ user.real_name }}"
+                                            data-email="{{ user.email }}"
+                                            data-role="{{ user.role or '' }}"
+                                            data-department-id="{{ user.department_id or '' }}"
+                                            data-is-active="{{ user.is_active|lower }}"
+                                            data-deleted="{{ user.deleted|lower }}">
+                                        <i class="bi bi-pencil-square"></i> 编辑权限
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 未分配部门页签 -->
+            <div class="tab-pane fade" id="unassigned-dept" role="tabpanel" aria-labelledby="unassigned-dept-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">未分配部门的用户</h5>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary me-2" id="selectAllDept">
+                            <i class="bi bi-check-all me-1"></i> 全选
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger me-2" id="batchAssignDeptBtn" disabled>
+                            <i class="bi bi-building me-1"></i> 批量分配部门
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="40">
+                                    <input type="checkbox" class="form-check-input" id="selectAllDeptCheckbox">
+                                </th>
+                                <th>用户名</th>
+                                <th>真实姓名</th>
+                                <th>邮箱</th>
+                                <th>角色</th>
+                                <th>部门</th>
+                                <th>状态</th>
+                                <th class="text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            {% if not user.department_id %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="form-check-input user-checkbox-dept" value="{{ user.id }}">
+                                </td>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.real_name or '-' }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>
+                                    {% if user.role == '超级管理员' %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-2">
+                                        <i class="bi bi-shield-check me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '部门经理' %}
+                                    <span class="badge bg-info rounded-pill px-3 py-2">
+                                        <i class="bi bi-building me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '行业总监' %}
+                                    <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                        <i class="bi bi-graph-up me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '项目群经理' %}
+                                    <span class="badge bg-warning rounded-pill px-3 py-2">
+                                        <i class="bi bi-diagram-3 me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '项目经理' %}
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
+                                        <i class="bi bi-briefcase me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '实施顾问' %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2">
+                                        <i class="bi bi-person-workspace me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '实习生' %}
+                                    <span class="badge bg-primary rounded-pill px-3 py-2">
+                                        <i class="bi bi-mortarboard me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark rounded-pill px-3 py-2">
+                                        <i class="bi bi-dash-circle me-1"></i> 未分配
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="text-muted">未分配</span>
+                                </td>
+                                <td>
+                                    {% if user.deleted %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-2">
+                                        <i class="bi bi-trash me-1"></i> 已删除
+                                    </span>
+                                    {% elif not user.is_active %}
+                                    <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                        <i class="bi bi-x-circle me-1"></i> 已停用
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2">
+                                        <i class="bi bi-check-circle me-1"></i> 正常
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-primary edit-permissions-btn" 
+                                            data-user-id="{{ user.id }}"
+                                            data-username="{{ user.username }}"
+                                            data-real-name="{{ user.real_name }}"
+                                            data-email="{{ user.email }}"
+                                            data-role="{{ user.role or '' }}"
+                                            data-department-id="{{ user.department_id or '' }}"
+                                            data-is-active="{{ user.is_active|lower }}"
+                                            data-deleted="{{ user.deleted|lower }}">
+                                        <i class="bi bi-pencil-square"></i> 编辑权限
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 权限修改页签 -->
+            <div class="tab-pane fade" id="permission-modify" role="tabpanel" aria-labelledby="permission-modify-tab">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>用户名</th>
+                                <th>真实姓名</th>
+                                <th>邮箱</th>
+                                <th>角色</th>
+                                <th>部门</th>
+                                <th>状态</th>
+                                <th class="text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.real_name or '-' }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>
+                                    {% if user.role == '超级管理员' %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-2">
+                                        <i class="bi bi-shield-check me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '部门经理' %}
+                                    <span class="badge bg-info rounded-pill px-3 py-2">
+                                        <i class="bi bi-building me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '行业总监' %}
+                                    <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                        <i class="bi bi-graph-up me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '项目群经理' %}
+                                    <span class="badge bg-warning rounded-pill px-3 py-2">
+                                        <i class="bi bi-diagram-3 me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '项目经理' %}
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
+                                        <i class="bi bi-briefcase me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '实施顾问' %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2">
+                                        <i class="bi bi-person-workspace me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% elif user.role == '实习生' %}
+                                    <span class="badge bg-primary rounded-pill px-3 py-2">
+                                        <i class="bi bi-mortarboard me-1"></i> {{ user.role }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark rounded-pill px-3 py-2">
+                                        <i class="bi bi-dash-circle me-1"></i> 未分配
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.department %}
+                                    <div>
+                                        <div class="fw-medium">{{ user.department.name }}</div>
+                                        <small class="text-muted">{{ user.department.get_full_path() }}</small>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">未分配</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.deleted %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-2">
+                                        <i class="bi bi-trash me-1"></i> 已删除
+                                    </span>
+                                    {% elif not user.is_active %}
+                                    <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                        <i class="bi bi-x-circle me-1"></i> 已停用
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2">
+                                        <i class="bi bi-check-circle me-1"></i> 正常
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-primary edit-permissions-btn" 
+                                            data-user-id="{{ user.id }}"
+                                            data-username="{{ user.username }}"
+                                            data-real-name="{{ user.real_name }}"
+                                            data-email="{{ user.email }}"
+                                            data-role="{{ user.role or '' }}"
+                                            data-department-id="{{ user.department_id or '' }}"
+                                            data-is-active="{{ user.is_active|lower }}"
+                                            data-deleted="{{ user.deleted|lower }}">
+                                        <i class="bi bi-pencil-square"></i> 编辑权限
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

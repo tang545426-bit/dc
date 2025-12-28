@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}编辑用户{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-person-gear text-primary me-2"></i> 编辑用户</h2>
+    <a href="{{ url_for('main.admin_user.user_management') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-2"></i> 返回用户列表
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-4">
+                <h5 class="mb-0"><i class="bi bi-person-badge me-2"></i> 用户信息</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.username.id }}" class="form-label fw-medium">用户名</label>
+                            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+                            {% if form.username.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.username.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.real_name.id }}" class="form-label fw-medium">姓名</label>
+                            {{ form.real_name(class="form-control" + (" is-invalid" if form.real_name.errors else "")) }}
+                            {% if form.real_name.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.real_name.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.email.id }}" class="form-label fw-medium">邮箱</label>
+                            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+                            {% if form.email.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.email.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.role.id }}" class="form-label fw-medium">角色</label>
+                            {{ form.role(class="form-select" + (" is-invalid" if form.role.errors else "")) }}
+                            {% if form.role.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.role.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.department_id.id }}" class="form-label fw-medium">所属部门</label>
+                            {{ form.department_id(class="form-select" + (" is-invalid" if form.department_id.errors else "")) }}
+                            {% if form.department_id.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.department_id.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.is_active.id }}" class="form-label fw-medium">状态</label>
+                            {{ form.is_active(class="form-select" + (" is-invalid" if form.is_active.errors else "")) }}
+                            {% if form.is_active.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.is_active.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.hire_date.id }}" class="form-label fw-medium">入职日期</label>
+                            {{ form.hire_date(class="form-control" + (" is-invalid" if form.hire_date.errors else ""), type="date") }}
+                            {% if form.hire_date.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.hire_date.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.confirmation_date.id }}" class="form-label fw-medium">转正日期</label>
+                            {{ form.confirmation_date(class="form-control" + (" is-invalid" if form.confirmation_date.errors else ""), type="date") }}
+                            {% if form.confirmation_date.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.confirmation_date.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.industry.id }}" class="form-label fw-medium">所属行业</label>
+                        {{ form.industry(class="form-control" + (" is-invalid" if form.industry.errors else "")) }}
+                        {% if form.industry.errors %}
+                        <div class="invalid-feedback">
+                            {% for error in form.industry.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.employment_status.id }}" class="form-label fw-medium">人员标签</label>
+                            {{ form.employment_status(class="form-select" + (" is-invalid" if form.employment_status.errors else "")) }}
+                            {% if form.employment_status.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.employment_status.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.is_mentor.id }}" class="form-label fw-medium">是否导师</label>
+                            {{ form.is_mentor(class="form-select" + (" is-invalid" if form.is_mentor.errors else "")) }}
+                            {% if form.is_mentor.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.is_mentor.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <a href="{{ url_for('main.admin_user.user_management') }}" class="btn btn-outline-secondary me-2">取消</a>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 用户统计信息 -->
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white border-0 pt-4">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i> 用户统计</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <div class="mb-3">
+                            <i class="bi bi-file-earmark-text text-primary fs-1"></i>
+                        </div>
+                        <h4>{{ user.daily_reports|length }}</h4>
+                        <p class="text-muted mb-0">提交的日报</p>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="mb-3">
+                            <i class="bi bi-diagram-3 text-info fs-1"></i>
+                        </div>
+                        <h4>{{ user.managed_projects|length }}</h4>
+                        <p class="text-muted mb-0">管理的项目</p>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="mb-3">
+                            <i class="bi bi-people text-success fs-1"></i>
+                        </div>
+                        <h4>{{ user.mentees|length }}</h4>
+                        <p class="text-muted mb-0">指导的学员</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

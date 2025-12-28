@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">记录每日工作，高效生成周报月报</h1>
+    <div class="text-muted">
+        <i class="bi bi-calendar3 me-2"></i>
+        <span id="current-date"></span>
+    </div>
+</div>
+
+<!-- 欢迎信息卡片 -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="mb-2 text-primary">欢迎回来，{% if current_user.is_authenticated %}{{ current_user.username }}{% else %}访客{% endif %}！</h2>
+                <p class="mb-0 text-muted">今天是 <span id="current-date-formatted"></span>，让我们开始记录今天的工作吧</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="fs-1 text-primary opacity-25">
+                    <i class="bi bi-speedometer2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            今日提交</div>
+                        <div class="h5 mb-0 font-weight-bold" style="color: #000000 !important; font-size: 2rem;">{{ today_reports_count | default('0') }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-calendar-check text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            待审批</div>
+                        <div class="h5 mb-0 font-weight-bold" style="color: #000000 !important; font-size: 2rem;">{{ pending_reports_count | default('0') }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-hourglass-split text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            本周提交</div>
+                        <div class="h5 mb-0 font-weight-bold" style="color: #000000 !important; font-size: 2rem;">{{ week_reports_count | default('0') }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-calendar-week text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-0 shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            项目查询</div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-success dropdown-toggle" type="button" id="projectDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-diagram-3"></i> 查看项目
+                            </button>
+                            <ul class="dropdown-menu" aria-labelledby="projectDropdown" style="min-width: 280px;">
+                                <li><h6 class="dropdown-header">项目筛选</h6></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <div class="px-3 py-2">
+                                        <div class="mb-2">
+                                            <label for="dash_name_filter" class="form-label small">项目名称</label>
+                                            <input type="text" class="form-control form-control-sm" id="dash_name_filter" placeholder="输入项目名称">
+                                        </div>
+                                        <div class="mb-2">
+                                            <label for="dash_department_filter" class="form-label small">所属部门</label>
+                                            <select class="form-select form-select-sm" id="dash_department_filter">
+                                                <option value="">全部部门</option>
+                                                {% for dept in departments %}
+                                                <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label for="dash_status_filter" class="form-label small">项目状态</label>
+                                            <select class="form-select form-select-sm" id="dash_status_filter">
+                                                <option value="">全部状态</option>
+                                                <option value="active">活跃</option>
+                                                <option value="inactive">已归档</option>
+                                            </select>
+                                        </div>
+                                        <div class="d-grid gap-2">
+                                            <button type="button" class="btn btn-primary btn-sm" id="dash_search_projects">查询项目</button>
+                                        </div>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-diagram-3 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100 card-hover">
+            <div class="card-body text-center">
+                <div class="feature-icon mb-3">
+                    <i class="bi bi-pencil-square text-primary"></i>
+                </div>
+                <h5 class="card-title">提交今日日报</h5>
+                <p class="card-text text-muted small">记录今天的工作内容</p>
+                <a href="{{ url_for('main.daily.submit_daily') }}" class="btn btn-outline-primary rounded-pill">去提交</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100 card-hover">
+            <div class="card-body text-center">
+                <div class="feature-icon mb-3">
+                    <i class="bi bi-journal-text text-info"></i>
+                </div>
+                <h5 class="card-title">我的日报</h5>
+                <p class="card-text text-muted small">查看历史日报记录</p>
+                <a href="{{ url_for('main.daily.my_reports') }}" class="btn btn-outline-info rounded-pill">查看</a>
+            </div>
+        </div>
+    </div>
+    {% if current_user.is_authenticated and current_user.role in ['超级管理员', '部门经理', '行业总监', '项目群经理', '项目经理'] %}
+    <div class="col-md-3 mb-3">
+        <div class="card border-0 shadow-sm h-100 card-hover">
+            <div class="card-body text-center">
+                <div class="feature-icon mb-3">
+                    <i class="bi bi-people text-success"></i>
+                </div>
+                <h5 class="card-title">我的审批</h5>
+                <p class="card-text text-muted small">管理团队成员日报</p>
+                <a href="{{ url_for('approval.approval_list') }}" class="btn btn-outline-success rounded-pill">管理</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 系统公告 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0">
+            <i class="bi bi-megaphone me-2 text-primary"></i>
+            系统公告
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info border-0" role="alert">
+            <i class="bi bi-info-circle me-2"></i>
+            记录每日工作，高效生成周报月报。请记得每天下班前提交日报，记录当天的工作内容和成果。
+        </div>
+        <div class="alert alert-warning border-0" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            如有系统问题或建议，请联系管理员。
+        </div>
+    </div>
+</div>
+
+<style>
+    .feature-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background-color: rgba(0, 0, 0, 0.03);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        font-size: 1.5rem;
+    }
+    
+    .card-hover {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card-hover:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+    }
+</style>
+
+<script>
+    // 显示当前日期
+    document.addEventListener('DOMContentLoaded', function() {
+        const now = new Date();
+        const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+        const formattedDate = now.toLocaleDateString('zh-CN', options);
+        
+        // 更新两个日期显示元素
+        document.getElementById('current-date').textContent = formattedDate;
+        document.getElementById('current-date-formatted').textContent = formattedDate;
+        
+        // 处理项目查询
+        document.getElementById('dash_search_projects').addEventListener('click', function() {
+            const name = document.getElementById('dash_name_filter').value;
+            const departmentId = document.getElementById('dash_department_filter').value;
+            const status = document.getElementById('dash_status_filter').value;
+            
+            // 构建查询参数
+            const params = new URLSearchParams();
+            if (name) params.append('name', name);
+            if (departmentId) params.append('department_id', departmentId);
+            if (status) params.append('status', status);
+            
+            // 跳转到项目列表页面
+            window.location.href = '/project?' + params.toString();
+        });
+    });
+</script>
+{% endblock %}

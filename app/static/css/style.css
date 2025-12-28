@@ -1,0 +1,179 @@
+/* 自定义样式 */
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.bg-gradient-success {
+    background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%) !important;
+}
+
+.bg-gradient-info {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%) !important;
+}
+
+.avatar-sm {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* 表格样式增强 */
+.table th {
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #e9ecef;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* 按钮样式增强 */
+.btn {
+    border-radius: 0.375rem;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* 卡片样式增强 */
+.card {
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+/* 徽章样式增强 */
+.badge {
+    font-weight: 500;
+    font-size: 0.75rem;
+}
+
+/* 模态框样式增强 */
+.modal-content {
+    border-radius: 0.5rem;
+}
+
+.modal-header {
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+
+/* 表单控件样式增强 */
+.form-control, .form-select {
+    border-radius: 0.375rem;
+    border: 1px solid #ced4da;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* 树形结构样式 */
+.table tbody tr:hover {
+    background-color: rgba(0,0,0,.02);
+}
+
+/* 工作流程步骤样式 */
+.workflow-step {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 6px;
+    position: relative;
+    transition: all 0.2s ease-in-out;
+}
+
+.workflow-step:hover {
+    transform: scale(1.2);
+}
+
+.workflow-step::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 8px;
+    height: 2px;
+    background-color: #dee2e6;
+    transform: translateY(-50%);
+}
+
+.workflow-step:last-child::after {
+    display: none;
+}
+
+.step-completed {
+    background-color: #28a745;
+    box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+}
+
+.step-completed::after {
+    background-color: #28a745;
+}
+
+.step-current {
+    background-color: #ffc107;
+    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.2);
+    animation: pulse 1.5s infinite;
+}
+
+.step-current::after {
+    background-color: #dee2e6;
+}
+
+.step-pending {
+    background-color: #6c757d;
+    opacity: 0.6;
+}
+
+.step-pending::after {
+    background-color: #dee2e6;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.4);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(255, 193, 7, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 193, 7, 0);
+    }
+}
+
+/* 审批状态卡片增强 */
+.approval-card {
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+}
+
+.approval-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+}
+
+.approval-card.completed {
+    border-color: rgba(40, 167, 69, 0.3);
+    background-color: rgba(40, 167, 69, 0.05);
+}
+
+.approval-card.current {
+    border-color: rgba(255, 193, 7, 0.3);
+    background-color: rgba(255, 193, 7, 0.05);
+}
+
+.approval-card.pending {
+    opacity: 0.8;
+}

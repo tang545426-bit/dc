@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+
+{% block title %}项目成员管理{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页面标题和操作按钮 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h3 mb-0">
+            <i class="bi bi-people me-2 text-primary"></i>项目成员管理
+        </h2>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('project.add_members', project_id=project.id) }}" class="btn btn-primary">
+                <i class="bi bi-person-plus me-1"></i>添加成员
+            </a>
+            <a href="{{ url_for('project.project_list') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>返回项目列表
+            </a>
+        </div>
+    </div>
+
+    <!-- 项目信息卡片 -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">
+                <i class="bi bi-briefcase me-2"></i>{{ project.name }}
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-2"><strong>项目描述：</strong> {{ project.description or '暂无描述' }}</p>
+                    <p class="mb-2"><strong>项目经理：</strong> {{ project.manager.real_name or project.manager.username if project.manager else '未指定' }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-2"><strong>创建时间：</strong> {{ project.created_at.strftime('%Y-%m-%d') if project.created_at else '-' }}</p>
+                    <p class="mb-2"><strong>成员数量：</strong> {{ project.members|length }} 人</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 成员列表卡片 -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-people-fill me-2"></i>成员列表
+            </h5>
+            <span class="badge bg-primary rounded-pill">{{ project.members|length }} 人</span>
+        </div>
+        <div class="card-body p-0">
+            {% if project.members %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>姓名</th>
+                            <th>角色</th>
+                            <th>部门</th>
+                            <th>行业</th>
+                            <th>导师</th>
+                            <th>加入时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in project.members %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                        {{ (member.real_name or member.username)[:1] }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ member.real_name or member.username }}</div>
+                                        <small class="text-muted">@{{ member.username }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if member.role == 'project_manager' %}
+                                <span class="badge bg-info">项目经理</span>
+                                {% elif member.role == 'program_manager' %}
+                                <span class="badge bg-success">项目群经理</span>
+                                {% elif member.role == 'member' %}
+                                <span class="badge bg-secondary">成员</span>
+                                {% else %}
+                                <span class="badge bg-light text-dark">{{ member.role }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ member.department.name if member.department else '-' }}</td>
+                            <td>{{ member.industry or '-' }}</td>
+                            <td>{{ member.mentor.real_name if member.mentor else (member.mentor.username if member.mentor else '-') }}</td>
+                            <td>{{ member.created_at.strftime('%Y-%m-%d') if member.created_at else '-' }}</td>
+                            <td>
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmRemoveMember({{ member.id }}, '{{ member.real_name or member.username }}')" title="移除">
+                                    <i class="bi bi-person-dash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-people text-muted" style="font-size: 3rem;"></i>
+                <h5 class="mt-3 text-muted">暂无成员</h5>
+                <p class="text-muted">点击上方"添加成员"按钮开始添加项目成员</p>
+                <a href="{{ url_for('project.add_members', project_id=project.id) }}" class="btn btn-primary mt-2">
+                    <i class="bi bi-person-plus me-1"></i>添加成员
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- 添加项目成员弹窗 -->
+<div class="modal fade" id="addMembersModal" tabindex="-1" aria-labelledby="addMembersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addMembersModalLabel">添加项目成员</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addMembersForm" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label mb-0">选择用户</label>
+                                    <div>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="selectAllBtn">全选</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAllBtn">取消全选</button>
+                                    </div>
+                                </div>
+                                <div id="userList" class="border rounded p-2" style="height: 400px; overflow-y: auto;">
+                                    <div class="text-center p-3">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">加载中...</span>
+                                        </div>
+                                        <p class="mt-2">正在加载用户列表...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">已选择的用户 (<span id="selectedCount">0</span>人)</label>
+                                <div id="selectedUsers" class="border rounded p-2" style="height: 400px; overflow-y: auto;">
+                                    <div class="text-center p-2 text-muted">
+                                        <small>尚未选择任何用户</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmAddMembers">添加成员</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 自定义提示弹窗 -->
+<div class="modal fade" id="messageModal" tabindex="-1" aria-labelledby="messageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="messageModalLabel"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div id="messageIcon"></div>
+                <p id="messageText" class="mb-0"></p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 移除成员确认模态框 -->
+<div class="modal fade" id="removeMemberModal" tabindex="-1" aria-labelledby="removeMemberModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="removeMemberModalLabel">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>确认移除成员
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要移除成员 <strong id="removeMemberName"></strong> 吗？</p>
+                <p class="text-muted">移除后，该成员将不再能够访问此项目。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form method="POST" action="{{ url_for('project.remove_project_member', project_id=project.id) }}" id="removeMemberForm" class="d-inline">
+                    {{ remove_member_form.hidden_tag() }}
+                    <input type="hidden" name="user_id" id="removeMemberId">
+                    <button type="button" class="btn btn-danger" onclick="removeMember()">确认移除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 确认移除成员
+function confirmRemoveMember(memberId, memberName) {
+    document.getElementById('removeMemberId').value = memberId;
+    document.getElementById('removeMemberName').textContent = memberName;
+    var modal = new bootstrap.Modal(document.getElementById('removeMemberModal'));
+    modal.show();
+}
+
+// 移除成员
+function removeMember() {
+    const userId = document.getElementById('removeMemberId').value;
+    const form = document.getElementById('removeMemberForm');
+    const formData = new FormData(form);
+    
+    // 先关闭确认弹窗
+    const removeModal = bootstrap.Modal.getInstance(document.getElementById('removeMemberModal'));
+    removeModal.hide();
+    
+    fetch('{{ url_for("project.remove_project_member", project_id=project.id) }}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage('成功', data.message || '成员移除成功！', 'success', function() {
+                location.reload();
+            });
+        } else {
+            showMessage('错误', '移除失败：' + (data.message || '未知错误'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('错误', '移除失败，请重试', 'error');
+    });
+}
+
+// 显示自定义提示消息
+function showMessage(title, message, type, callback) {
+    $('#messageModalLabel').text(title);
+    $('#messageText').text(message);
+    
+    // 根据消息类型设置图标
+    let iconHtml = '';
+    if (type === 'success') {
+        iconHtml = '<i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>';
+    } else if (type === 'error') {
+        iconHtml = '<i class="bi bi-x-circle-fill text-danger" style="font-size: 3rem;"></i>';
+    } else if (type === 'warning') {
+        iconHtml = '<i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 3rem;"></i>';
+    } else {
+        iconHtml = '<i class="bi bi-info-circle-fill text-info" style="font-size: 3rem;"></i>';
+    }
+    
+    $('#messageIcon').html(iconHtml);
+    
+    // 设置模态框关闭后的回调
+    if (callback) {
+        $('#messageModal').one('hidden.bs.modal', function() {
+            callback();
+        });
+    }
+    
+    // 显示模态框
+    $('#messageModal').modal('show');
+}
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 添加表格行悬停效果
+    const tableRows = document.querySelectorAll('tbody tr');
+    tableRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.backgroundColor = '#f8f9fa';
+        });
+        row.addEventListener('mouseleave', function() {
+            this.style.backgroundColor = '';
+        });
+    });
+});
+</script>
+
+<!-- JavaScript for member management -->
+<script>
+// 检查jQuery是否加载
+if (typeof jQuery === 'undefined') {
+    console.error('jQuery未加载！');
+} else {
+    console.log('jQuery已加载，版本:', jQuery.fn.jquery);
+}
+
+$(document).ready(function() {
+    console.log('文档已准备就绪');
+    let selectedUsers = new Set();
+    let allUsers = [];
+    let projectMembers = {{ project.members | map(attribute='id') | list }};
+    
+    // 当弹窗显示时加载所有用户
+    $('#addMembersModal').on('show.bs.modal', function() {
+        console.log('弹窗即将显示');
+        loadAllUsers();
+    });
+    
+    // 加载所有用户
+    function loadAllUsers() {
+        $('#userList').html('<div class="text-center p-3"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">加载中...</span></div><p class="mt-2">正在加载用户列表...</p></div>');
+        
+        $.ajax({
+            url: '{{ url_for("project.get_all_users") }}',
+            method: 'GET',
+            dataType: 'json',
+            beforeSend: function(xhr) {
+                xhr.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
+            },
+            success: function(data) {
+                console.log('成功获取用户数据:', data);
+                allUsers = data.users || [];
+                renderUserList();
+            },
+            error: function(xhr, status, error) {
+                console.error('加载用户列表失败:', error);
+                console.error('状态:', status);
+                console.error('响应:', xhr.responseText);
+                $('#userList').html('<div class="text-center p-3 text-danger">加载失败，请重试<br><small>错误: ' + error + '</small></div>');
+            }
+        });
+    }
+    
+    // 渲染用户列表
+    function renderUserList() {
+        if (allUsers.length === 0) {
+            $('#userList').html('<div class="text-center p-3 text-muted">没有可添加的用户</div>');
+            return;
+        }
+        
+        let html = '';
+        allUsers.forEach(user => {
+            const isMember = projectMembers.includes(user.id);
+            const isSelected = selectedUsers.has(user.id);
+            
+            // 如果已经是项目成员，则不显示在可选列表中
+            if (isMember) return;
+            
+            html += `
+                <div class="d-flex align-items-center p-2 border-bottom user-item ${isSelected ? 'bg-light' : ''}" data-user-id="${user.id}">
+                    <div class="form-check">
+                        <input class="form-check-input me-2" type="checkbox" value="${user.id}" 
+                               id="user_${user.id}" ${isSelected ? 'checked' : ''}>
+                        <label class="form-check-label" for="user_${user.id}"></label>
+                    </div>
+                    <div class="flex-grow-1 ms-2" onclick="toggleUserSelection(${user.id})">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${user.real_name || user.username}</strong>
+                                <small class="text-muted d-block">${user.email}</small>
+                            </div>
+                            <div>
+                                <span class="badge bg-secondary">${user.department || '无部门'}</span>
+                                <span class="badge ${user.role === '实习生' ? 'bg-primary' : user.role === '实施顾问' ? 'bg-success' : user.role === '项目经理' ? 'bg-warning text-dark' : user.role === '项目群经理' ? 'bg-warning' : 'bg-info'}">${user.role || '无角色'}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        if (html === '') {
+            html = '<div class="text-center p-3 text-muted">所有用户都已是项目成员</div>';
+        }
+        
+        $('#userList').html(html);
+        
+        // 添加点击事件 - 使用事件委托确保动态元素也能响应
+        $('#userList').off('change', 'input[type="checkbox"]').on('change', 'input[type="checkbox"]', function() {
+            const userId = parseInt($(this).val());
+            if ($(this).is(':checked')) {
+                selectedUsers.add(userId);
+                $(this).closest('.user-item').addClass('bg-light');
+            } else {
+                selectedUsers.delete(userId);
+                $(this).closest('.user-item').removeClass('bg-light');
+            }
+            updateSelectedUsers();
+        });
+    }
+    
+    // 切换用户选择状态
+    window.toggleUserSelection = function(userId) {
+        const checkbox = $(`#user_${userId}`);
+        checkbox.prop('checked', !checkbox.prop('checked'));
+        
+        if (checkbox.prop('checked')) {
+            selectedUsers.add(userId);
+            $(`#user_${userId}`).closest('.user-item').addClass('bg-light');
+        } else {
+            selectedUsers.delete(userId);
+            $(`#user_${userId}`).closest('.user-item').removeClass('bg-light');
+        }
+        updateSelectedUsers();
+    };
+    
+    // 更新已选择用户显示
+    function updateSelectedUsers() {
+        const selectedUsersData = allUsers.filter(user => selectedUsers.has(user.id));
+        
+        $('#selectedCount').text(selectedUsers.size);
+        
+        if (selectedUsersData.length === 0) {
+            $('#selectedUsers').html('<div class="text-center p-2 text-muted"><small>尚未选择任何用户</small></div>');
+        } else {
+            let html = '';
+            selectedUsersData.forEach(user => {
+                html += `
+                    <div class="d-flex justify-content-between align-items-center p-2 border-bottom">
+                        <div>
+                            <strong>${user.real_name || user.username}</strong>
+                            <small class="text-muted d-block">${user.email}</small>
+                            <div>
+                                <span class="badge bg-secondary">${user.department || '无部门'}</span>
+                                <span class="badge ${user.role === '实习生' ? 'bg-primary' : user.role === '实施顾问' ? 'bg-success' : user.role === '项目经理' ? 'bg-warning text-dark' : user.role === '项目群经理' ? 'bg-warning' : 'bg-info'}">${user.role || '无角色'}</span>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeUser(${user.id})">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            $('#selectedUsers').html(html);
+        }
+    }
+    
+    // 移除已选择的用户
+    window.removeUser = function(userId) {
+        selectedUsers.delete(userId);
+        $(`#user_${userId}`).prop('checked', false);
+        updateSelectedUsers();
+    };
+    
+    // 全选
+    $('#selectAllBtn').on('click', function() {
+        allUsers.forEach(user => {
+            if (!projectMembers.includes(user.id)) {
+                selectedUsers.add(user.id);
+                $(`#user_${user.id}`).prop('checked', true);
+                $(`#user_${user.id}`).closest('.user-item').addClass('bg-light');
+            }
+        });
+        updateSelectedUsers();
+    });
+    
+    // 取消全选
+    $('#deselectAllBtn').on('click', function() {
+        selectedUsers.clear();
+        $('#userList input[type="checkbox"]').prop('checked', false);
+        $('#userList .user-item').removeClass('bg-light');
+        updateSelectedUsers();
+    });
+    
+    // 确认添加成员
+    $('#confirmAddMembers').on('click', function() {
+        if (selectedUsers.size === 0) {
+            showMessage('提示', '请至少选择一个用户', 'warning');
+            return;
+        }
+        
+        const userIds = Array.from(selectedUsers);
+        
+        $.ajax({
+            url: '{{ url_for("project.add_members", project_id=project.id) }}',
+            method: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({ 
+                user_ids: userIds
+            }),
+            beforeSend: function(xhr) {
+                xhr.setRequestHeader('X-CSRFToken', '{{ csrf_token() }}');
+            },
+            success: function(response) {
+                if (response.success) {
+                    showMessage('成功', '成员添加成功！', 'success', function() {
+                        location.reload();
+                    });
+                } else {
+                    showMessage('错误', '添加失败：' + (response.message || '未知错误'), 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('添加成员失败:', error);
+                console.error('状态:', status);
+                console.error('响应:', xhr.responseText);
+                showMessage('错误', '添加失败，请重试', 'error');
+            }
+        });
+    });
+    
+    // 显示自定义提示消息
+    function showMessage(title, message, type, callback) {
+        $('#messageModalLabel').text(title);
+        $('#messageText').text(message);
+        
+        // 根据消息类型设置图标
+        let iconHtml = '';
+        if (type === 'success') {
+            iconHtml = '<i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>';
+        } else if (type === 'error') {
+            iconHtml = '<i class="bi bi-x-circle-fill text-danger" style="font-size: 3rem;"></i>';
+        } else if (type === 'warning') {
+            iconHtml = '<i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 3rem;"></i>';
+        } else {
+            iconHtml = '<i class="bi bi-info-circle-fill text-info" style="font-size: 3rem;"></i>';
+        }
+        $('#messageIcon').html(iconHtml);
+        
+        // 设置模态框关闭后的回调
+        if (callback) {
+            $('#messageModal').one('hidden.bs.modal', function() {
+                callback();
+            });
+        }
+        
+        // 显示模态框
+        $('#messageModal').modal('show');
+    }
+});
+</script>
+
+{% endblock %}

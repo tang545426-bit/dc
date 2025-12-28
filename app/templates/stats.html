@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0 text-dark">
+                    <i class="bi bi-graph-up me-2"></i>近7天日报提交统计
+                </h1>
+                <div>
+                    <span class="badge bg-primary text-white px-3 py-2">
+                        <i class="bi bi-calendar-week me-1"></i>最近7天
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden bg-white">
+                <div class="card-body text-center">
+                    <div class="bg-light rounded-circle p-3 d-inline-flex mb-3">
+                        <i class="bi bi-calendar-check fs-2 text-primary"></i>
+                    </div>
+                    <h5 class="card-title text-muted">平均提交率</h5>
+                    <h2 class="text-dark" style="color: #000000 !important; font-size: 2rem;">
+                        {{ '%.1f' % ((sum(s.submitted for s in stats) / sum(s.total for s in stats) * 100) if sum(s.total for s in stats) else 0) }}%
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden bg-white">
+                <div class="card-body text-center">
+                    <div class="bg-light rounded-circle p-3 d-inline-flex mb-3">
+                        <i class="bi bi-check-circle fs-2 text-success"></i>
+                    </div>
+                    <h5 class="card-title text-muted">总提交数</h5>
+                    <h2 class="text-dark" style="color: #000000 !important; font-size: 2rem;">{{ sum(s.submitted for s in stats) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden bg-white">
+                <div class="card-body text-center">
+                    <div class="bg-light rounded-circle p-3 d-inline-flex mb-3">
+                        <i class="bi bi-people fs-2 text-warning"></i>
+                    </div>
+                    <h5 class="card-title text-muted">总员工数</h5>
+                    <h2 class="text-dark" style="color: #000000 !important; font-size: 2rem;">{{ sum(s.total for s in stats) / 7 | round(0) | int }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden bg-white">
+                <div class="card-body text-center">
+                    <div class="bg-light rounded-circle p-3 d-inline-flex mb-3">
+                        <i class="bi bi-exclamation-triangle fs-2 text-danger"></i>
+                    </div>
+                    <h5 class="card-title text-muted">未提交次数</h5>
+                    <h2 class="text-dark" style="color: #000000 !important; font-size: 2rem;">{{ sum(s.total - s.submitted for s in stats) }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-white border-bottom py-3">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h5 class="mb-0 text-dark">
+                                <i class="bi bi-table me-2"></i>日报提交详情
+                            </h5>
+                        </div>
+                        <div class="col-auto">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="showDetails" checked>
+                                <label class="form-check-label text-dark" for="showDetails">
+                                    显示详情
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">
+                                        <i class="bi bi-calendar-date me-1"></i>日期
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-check-circle me-1"></i>已提交人数
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-people me-1"></i>总员工数
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-percent me-1"></i>提交率
+                                    </th>
+                                    <th scope="col">
+                                        <i class="bi bi-flag me-1"></i>状态
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in stats %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-light rounded-circle p-2 me-2">
+                                                <i class="bi bi-calendar3 text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold">{{ s.date }}</div>
+                                                <small class="text-muted">{{ s.date|days_ago }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                                <div class="progress-bar bg-success" role="progressbar" 
+                                                     style="width: {{ (s.submitted / s.total * 100) if s.total else 0 }}%"
+                                                     aria-valuenow="{{ s.submitted }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="{{ s.total }}"></div>
+                                            </div>
+                                            <span class="fw-semibold">{{ s.submitted }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">{{ s.total }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-grow-1">
+                                                <div class="progress" style="height: 8px;">
+                                                    <div class="progress-bar {{ 'bg-success' if (s.submitted / s.total * 100) if s.total else 0 >= 90 else 'bg-warning' if (s.submitted / s.total * 100) if s.total else 0 >= 70 else 'bg-danger' }}" 
+                                                         role="progressbar" 
+                                                         style="width: {{ (s.submitted / s.total * 100) if s.total else 0 }}%"
+                                                         aria-valuenow="{{ (s.submitted / s.total * 100) if s.total else 0 }}" 
+                                                         aria-valuemin="0" 
+                                                         aria-valuemax="100"></div>
+                                                </div>
+                                            </div>
+                                            <span class="ms-2 fw-semibold">{{ '%.1f' % ((s.submitted / s.total * 100) if s.total else 0) }}%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if s.submitted < s.total %}
+                                            <span class="badge bg-danger-subtle text-danger px-3 py-2">
+                                                <i class="bi bi-exclamation-triangle me-1"></i>未达标
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-success-subtle text-success px-3 py-2">
+                                                <i class="bi bi-check-circle me-1"></i>已达标
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted">
+                                统计周期：最近7天 · 平均提交率：{{ '%.1f' % ((sum(s.submitted for s in stats) / sum(s.total for s in stats) * 100) if sum(s.total for s in stats) else 0) }}%
+                            </small>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('main.common.dashboard') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>返回仪表盘
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

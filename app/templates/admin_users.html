@@ -1,0 +1,639 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-people-fill text-primary me-2"></i> 用户管理</h2>
+    <div>
+        {% if current_user.role == '超级管理员' %}
+        <a href="{{ url_for('main.admin_user.inactive_users') }}" class="btn btn-outline-warning rounded-pill px-4 me-2">
+            <i class="bi bi-eye-slash me-2"></i> 已删除用户
+        </a>
+        <button type="button" class="btn btn-danger rounded-pill px-4 me-2" id="batchDeleteBtn" style="display: none;">
+            <i class="bi bi-trash me-2"></i> 批量删除
+        </button>
+        {% endif %}
+        <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addUserModal">
+            <i class="bi bi-person-plus-lg me-2"></i> 新增用户
+        </button>
+        <button class="btn btn-success rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#batchAddUserModal">
+            <i class="bi bi-people-plus-fill me-2"></i> 批量添加
+        </button>
+    </div>
+</div>
+
+<!-- 用户统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">总用户数</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">活跃用户</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|selectattr('is_active')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-success">
+                        <i class="bi bi-person-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">超级管理员</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|selectattr('role', 'equalto', '超级管理员')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-danger">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0 text-muted">项目经理</h6>
+                        <h3 class="mb-0 text-dark" style="color: #000000 !important; font-size: 2rem;">{{ users|selectattr('role', 'equalto', '项目经理')|list|length }}</h3>
+                    </div>
+                    <div class="fs-1 text-warning">
+                        <i class="bi bi-briefcase"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索表单 -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0"><i class="bi bi-funnel me-2"></i> 筛选条件</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">用户名</label>
+                    <input type="text" name="username" class="form-control" placeholder="输入用户名" value="{{ search_params.username or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-medium">部门</label>
+                    <select name="department_id" class="form-select">
+                        <option value="">所有部门</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}" {{ 'selected' if search_params.department_id == dept.id|string }}>{{ dept.get_full_path() }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-medium">角色</label>
+                    <select name="role" class="form-select">
+                        <option value="">所有角色</option>
+                        {% for r in roles %}
+                        <option value="{{ r }}" {{ 'selected' if search_params.role == r }}>{{ r }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-medium">状态</label>
+                    <select name="status" class="form-select">
+                        <option value="">所有状态</option>
+                        <option value="active" {{ 'selected' if search_params.status == 'active' }}>启用</option>
+                        <option value="disabled" {{ 'selected' if search_params.status == 'disabled' }}>停用</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search me-2"></i> 查询
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 用户列表 -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4">
+        <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i> 用户列表</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        {% if current_user.role == '超级管理员' %}
+                        <th width="50">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="selectAll">
+                            </div>
+                        </th>
+                        {% endif %}
+                        <th>用户信息</th>
+                        <th>角色</th>
+                        <th>部门</th>
+                        <th>导师</th>
+                        <th>状态</th>
+                        <th class="text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr{% if not user.is_active %} class="table-secondary opacity-50"{% endif %}>
+                        {% if current_user.role == '超级管理员' %}
+                        <td>
+                            <div class="form-check">
+                                <input class="form-check-input user-checkbox" type="checkbox" name="user_ids" value="{{ user.id }}"
+                                    {% if user.role == '超级管理员' %}disabled{% endif %}>
+                            </div>
+                        </td>
+                        {% endif %}
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-primary text-white me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                    {{ (user.real_name or user.username)[0] }}
+                                </div>
+                                <div>
+                                    <div class="fw-medium text-dark{% if not user.is_active %} text-decoration-line-through{% endif %}">{{ user.real_name or '未设置' }}</div>
+                                    <small class="text-muted">@{{ user.username }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if user.role == '超级管理员' %}
+                            <span class="badge bg-danger rounded-pill px-3 py-2">
+                                <i class="bi bi-shield-check me-1"></i> {{ user.role }}
+                            </span>
+                            {% elif user.role == '部门经理' %}
+                            <span class="badge bg-primary rounded-pill px-3 py-2">
+                                <i class="bi bi-building me-1"></i> {{ user.role }}
+                            </span>
+                            {% elif user.role == '行业总监' %}
+                            <span class="badge bg-info rounded-pill px-3 py-2">
+                                <i class="bi bi-graph-up me-1"></i> {{ user.role }}
+                            </span>
+                            {% elif user.role == '项目群经理' %}
+                            <span class="badge bg-warning rounded-pill px-3 py-2">
+                                <i class="bi bi-diagram-3 me-1"></i> {{ user.role }}
+                            </span>
+                            {% elif user.role == '项目经理' %}
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
+                                <i class="bi bi-briefcase me-1"></i> {{ user.role }}
+                            </span>
+                            {% elif user.role == '实施顾问' %}
+                            <span class="badge bg-success rounded-pill px-3 py-2">
+                                <i class="bi bi-person-workspace me-1"></i> {{ user.role }}
+                            </span>
+                            {% elif user.role == '实习生' %}
+                            <span class="badge bg-primary rounded-pill px-3 py-2">
+                                <i class="bi bi-mortarboard me-1"></i> {{ user.role }}
+                            </span>
+                            {% else %}
+                            {% if user.role %}
+                            <span class="badge bg-primary rounded-pill px-3 py-2">
+                                <i class="bi bi-person me-1"></i> {{ user.role }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-light text-dark rounded-pill px-3 py-2">
+                                <i class="bi bi-dash-circle me-1"></i> 未分配
+                            </span>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.department %}
+                            <div>
+                                <div class="fw-medium">{{ user.department.name }}</div>
+                                <small class="text-muted">{{ user.department.get_full_path() }}</small>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">未分配</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.mentor %}
+                            <div>
+                                <div class="fw-medium">{{ user.mentor.username }}</div>
+                                <small class="text-muted">{{ user.mentor.role }}</small>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">无导师</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.is_active %}
+                            <span class="badge bg-success rounded-pill px-3 py-2">
+                                <i class="bi bi-check-circle me-1"></i> 启用
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                <i class="bi bi-x-circle me-1"></i> 停用
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if user.role != '超级管理员' %}
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('main.admin_user.toggle_user', user_id=user.id) }}" 
+                                   class="btn btn-sm btn-outline-{{ 'success' if not user.is_active else 'warning' }}">
+                                    <i class="bi bi-{{ 'play' if not user.is_active else 'pause' }}"></i>
+                                    {{ '启用' if not user.is_active else '停用' }}
+                                </a>
+                                <a href="{{ url_for('main.admin_user.edit_user', user_id=user.id) }}" 
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                    编辑
+                                </a>
+                                {% if current_user.role == '超级管理员' %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                    onclick="confirmDelete({{ user.id }}, '{{ user.username }}')">
+                                    <i class="bi bi-trash"></i>
+                                    删除
+                                </button>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <span class="text-muted small">超级管理员</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{{ 7 if current_user.role == '超级管理员' else 6 }}" class="text-center py-4">
+                            <div class="text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                暂无用户数据
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 新增用户模态框 -->
+<div class="modal fade" id="addUserModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('main.admin_user.add_user') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-header">
+                    <h5 class="modal-title">新增用户</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        新用户的默认密码为<strong>用户名</strong>，默认角色为<strong>空</strong>，默认状态为<strong>未转正</strong>，请提醒用户首次登录后修改密码。
+                    </div>
+                    <div class="mb-3">
+                        <label for="username">用户名</label>
+                        <input type="text" name="username" id="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="real_name">姓名</label>
+                        <input type="text" name="real_name" id="real_name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email">邮箱</label>
+                        <input type="email" name="email" id="email" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存用户</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if current_user.role == '超级管理员' %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const userCheckboxes = document.querySelectorAll('.user-checkbox');
+    const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+    
+    // 全选/取消全选
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            userCheckboxes.forEach(checkbox => {
+                if (!checkbox.disabled) {
+                    checkbox.checked = this.checked;
+                }
+            });
+            updateBatchDeleteButton();
+        });
+    }
+    
+    // 单个复选框变化
+    userCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateBatchDeleteButton);
+    });
+    
+    // 更新批量删除按钮显示状态
+    function updateBatchDeleteButton() {
+        const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
+        if (batchDeleteBtn) {
+            batchDeleteBtn.style.display = checkedBoxes.length > 0 ? 'inline-block' : 'none';
+        }
+    }
+    
+    // 批量删除
+    if (batchDeleteBtn) {
+        batchDeleteBtn.addEventListener('click', function() {
+            const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
+            if (checkedBoxes.length === 0) {
+                alert('请选择要删除的用户');
+                return;
+            }
+            
+            if (confirm(`确定要删除选中的 ${checkedBoxes.length} 个用户吗？\n注意：删除后用户将不再显示在列表中，但数据会保留！`)) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '{{ url_for("main.admin_user.delete_users") }}';
+                
+                // 添加CSRF令牌
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = 'csrf_token';
+                csrfInput.value = '{{ csrf_token() }}';
+                form.appendChild(csrfInput);
+                
+                checkedBoxes.forEach(checkbox => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'user_ids';
+                    input.value = checkbox.value;
+                    form.appendChild(input);
+                });
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+    }
+});
+
+// 单个删除确认
+function confirmDelete(userId, username) {
+    if (confirm(`确定要删除用户 "${username}" 吗？\n注意：删除后用户将不再显示在列表中，但数据会保留！`)) {
+        window.location.href = `{{ url_for('main.admin_user.delete_user', user_id=0) }}`.replace('0', userId);
+    }
+}
+</script>
+{% endif %}
+
+<!-- 批量添加用户模态框 -->
+<div class="modal fade" id="batchAddUserModal" tabindex="-1" aria-labelledby="batchAddUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="batchAddUserModalLabel">
+                    <i class="bi bi-people-plus-fill me-2"></i>批量添加用户
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- 添加方式选择 -->
+                <ul class="nav nav-tabs mb-3" id="batchAddTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="form-tab" data-bs-toggle="tab" data-bs-target="#form-tab-pane" type="button" role="tab" aria-controls="form-tab-pane" aria-selected="true">表单添加</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="file-tab" data-bs-toggle="tab" data-bs-target="#file-tab-pane" type="button" role="tab" aria-controls="file-tab-pane" aria-selected="false">文件导入</button>
+                    </li>
+                </ul>
+                
+                <!-- 选项卡内容 -->
+                <div class="tab-content" id="batchAddTabContent">
+                    <!-- 表单添加选项卡 -->
+                    <div class="tab-pane fade show active" id="form-tab-pane" role="tabpanel" aria-labelledby="form-tab" tabindex="0">
+                        <form id="batchAddForm" method="POST" action="{{ url_for('main.admin_user.batch_add_users') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            
+                            <div class="mb-3">
+                                <label for="batchUserData" class="form-label">用户信息 <small class="text-muted">(每行一个用户，格式：用户名,真实姓名,邮箱)</small></label>
+                                <textarea class="form-control" id="batchUserData" name="batch_user_data" rows="10" placeholder="示例：
+zhangsan,张三,zhangsan@example.com
+lisi,李四,lisi@example.com
+wangwu,王五,wangwu@example.com"></textarea>
+                                <div class="form-text">角色将默认为空，部门将默认为空，密码将默认为用户名</div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- 文件导入选项卡 -->
+                    <div class="tab-pane fade" id="file-tab-pane" role="tabpanel" aria-labelledby="file-tab" tabindex="0">
+                        <form id="fileUploadForm" method="POST" action="{{ url_for('main.admin_user.upload_users_file') }}" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            
+                            <div class="mb-3">
+                                <label for="userFile" class="form-label">选择文件 <small class="text-muted">(支持CSV和Excel格式)</small></label>
+                                <input class="form-control" type="file" id="userFile" name="user_file" accept=".csv,.xlsx,.xls">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">文件格式说明</label>
+                                <div class="alert alert-info">
+                                    <h6>CSV文件格式：</h6>
+                                    <p>第一行为标题行，包含：用户名,真实姓名,邮箱</p>
+                                    <p>示例：<br>用户名,真实姓名,邮箱<br>zhangsan,张三,zhangsan@example.com</p>
+                                    <p class="mb-0">注意：角色将默认为空，部门将默认为空，密码将默认为用户名</p>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="batchAddSubmitBtn">添加用户</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 批量添加用户功能
+document.addEventListener('DOMContentLoaded', function() {
+    const batchAddSubmitBtn = document.getElementById('batchAddSubmitBtn');
+    const batchAddForm = document.getElementById('batchAddForm');
+    const fileUploadForm = document.getElementById('fileUploadForm');
+    
+    // 确定当前激活的选项卡
+    function getActiveTab() {
+        const activeTab = document.querySelector('#batchAddTab .nav-link.active');
+        return activeTab ? activeTab.id : 'form-tab';
+    }
+    
+    // 提交表单
+    if (batchAddSubmitBtn) {
+        batchAddSubmitBtn.addEventListener('click', function() {
+            const activeTab = getActiveTab();
+            
+            if (activeTab === 'form-tab') {
+                // 验证表单数据
+                const userData = document.getElementById('batchUserData').value.trim();
+                if (!userData) {
+                    alert('请输入用户信息');
+                    return;
+                }
+                
+                // 使用AJAX提交表单
+                const formData = new FormData(batchAddForm);
+                
+                fetch(batchAddForm.action, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    // 显示结果弹窗
+                    showBatchAddResult(data);
+                    
+                    // 如果有成功添加的用户，关闭模态框并刷新页面
+                    if (data.success_count > 0) {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('batchAddUserModal'));
+                        modal.hide();
+                        
+                        // 延迟刷新页面以显示新添加的用户
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('提交失败，请重试');
+                });
+                
+            } else if (activeTab === 'file-tab') {
+                // 验证文件选择
+                const fileInput = document.getElementById('userFile');
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    alert('请选择要上传的文件');
+                    return;
+                }
+                
+                // 使用AJAX提交表单
+                const formData = new FormData(fileUploadForm);
+                
+                fetch(fileUploadForm.action, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    // 显示结果弹窗
+                    showBatchAddResult(data);
+                    
+                    // 如果有成功添加的用户，关闭模态框并刷新页面
+                    if (data.success_count > 0) {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('batchAddUserModal'));
+                        modal.hide();
+                        
+                        // 延迟刷新页面以显示新添加的用户
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('提交失败，请重试');
+                });
+            }
+        });
+    }
+    
+    // 显示批量添加结果的弹窗
+    function showBatchAddResult(data) {
+        let resultHtml = '';
+        
+        if (data.success_count > 0) {
+            resultHtml += `<div class="alert alert-success">成功添加 ${data.success_count} 个用户</div>`;
+        }
+        
+        if (data.error_count > 0) {
+            resultHtml += `<div class="alert alert-danger">添加失败 ${data.error_count} 个用户</div>`;
+            
+            if (data.errors && data.errors.length > 0) {
+                resultHtml += '<div class="mt-2"><strong>错误详情：</strong><ul class="mb-0">';
+                // 只显示前10个错误
+                const errorsToShow = data.errors.slice(0, 10);
+                errorsToShow.forEach(error => {
+                    resultHtml += `<li>${error}</li>`;
+                });
+                
+                if (data.errors.length > 10) {
+                    resultHtml += `<li>... 还有 ${data.errors.length - 10} 个错误未显示</li>`;
+                }
+                
+                resultHtml += '</ul></div>';
+            }
+        }
+        
+        // 创建结果弹窗
+        const resultModal = document.createElement('div');
+        resultModal.className = 'modal fade';
+        resultModal.id = 'batchAddResultModal';
+        resultModal.setAttribute('tabindex', '-1');
+        resultModal.setAttribute('aria-labelledby', 'batchAddResultModalLabel');
+        resultModal.setAttribute('aria-hidden', 'true');
+        
+        resultModal.innerHTML = `
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="batchAddResultModalLabel">批量添加结果</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        ${resultHtml}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(resultModal);
+        
+        // 显示弹窗
+        const modal = new bootstrap.Modal(resultModal);
+        modal.show();
+        
+        // 弹窗关闭后移除DOM元素
+        resultModal.addEventListener('hidden.bs.modal', function () {
+            document.body.removeChild(resultModal);
+        });
+    }
+});
+</script>
+
+{% endblock %}

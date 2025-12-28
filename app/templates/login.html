@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - DayCraft</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .login-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 0 20px;
+        }
+        
+        .login-card {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.1);
+            padding: 24px 28px 32px;
+            margin-bottom: 12px;
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .login-logo {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 12px;
+            background-color: #1877f2;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 24px;
+        }
+        
+        .login-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1c1e21;
+            margin-bottom: 8px;
+        }
+        
+        .login-subtitle {
+            font-size: 15px;
+            color: #606770;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #606770;
+            margin-bottom: 4px;
+        }
+        
+        .form-input {
+            width: 100%;
+            height: 48px;
+            padding: 0 16px;
+            border: 1px solid #dddfe2;
+            border-radius: 6px;
+            font-size: 17px;
+            background-color: #f5f6f7;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .form-input:focus {
+            border-color: #1877f2;
+            box-shadow: 0 0 0 2px #e7f3ff;
+            outline: none;
+            background-color: #fff;
+        }
+        
+        .form-error {
+            color: #fa383e;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+        
+        .login-button {
+            width: 100%;
+            height: 48px;
+            background-color: #1877f2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: background-color 0.2s;
+        }
+        
+        .login-button:hover {
+            background-color: #166fe5;
+        }
+        
+        .login-button:disabled {
+            background-color: #8ab4f8;
+            cursor: not-allowed;
+        }
+        
+        .forgot-password {
+            text-align: center;
+            margin-top: 16px;
+        }
+        
+        .forgot-password a {
+            color: #1877f2;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        
+        .forgot-password a:hover {
+            text-decoration: underline;
+        }
+        
+        .divider {
+            height: 1px;
+            background-color: #dddfe2;
+            margin: 20px 0;
+        }
+        
+        .register-link {
+            text-align: center;
+            margin-top: 12px;
+        }
+        
+        .register-link a {
+            color: #1877f2;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+        
+        .alert {
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .alert-danger {
+            color: #fa383e;
+            background-color: #fff2f2;
+            border: 1px solid #fa383e;
+        }
+        
+        .alert-success {
+            color: #1c7430;
+            background-color: #f0fff4;
+            border: 1px solid #28a745;
+        }
+        
+        .close-alert {
+            float: right;
+            font-size: 16px;
+            font-weight: 700;
+            color: #606770;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            margin-left: 8px;
+        }
+        
+        .close-alert:hover {
+            color: #1c1e21;
+        }
+        
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 0 8px;
+            }
+            
+            .login-card {
+                padding: 16px;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            
+            .login-title {
+                font-size: 24px;
+            }
+            
+            .form-input, .login-button {
+                height: 44px;
+            }
+            
+            .login-button {
+                font-size: 17px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">DC</div>
+                <h1 class="login-title">DayCraft</h1>
+                <p class="login-subtitle">专业工作管理平台</p>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                        <button class="close-alert" type="button">×</button>
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST" id="loginForm">
+                {{ form.hidden_tag() }}
+                <div class="form-group">
+                    <label for="username" class="form-label">用户名</label>
+                    {{ form.username(class="form-input", placeholder="请输入用户名", id="username") }}
+                    {% if form.username.errors %}
+                        <div class="form-error">
+                            {% for error in form.username.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="password" class="form-label">密码</label>
+                    {{ form.password(class="form-input", placeholder="请输入密码", id="password") }}
+                    {% if form.password.errors %}
+                        <div class="form-error">
+                            {% for error in form.password.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <button type="submit" class="login-button" id="loginBtn">登录</button>
+            </form>
+            
+            <div class="forgot-password">
+                <a href="#">忘记密码?</a>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <div class="register-link">
+                <a href="{{ url_for('main.auth.register') }}">注册账号</a>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 关闭警告框
+            const closeButtons = document.querySelectorAll('.close-alert');
+            closeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const alert = this.closest('.alert');
+                    if (alert) {
+                        alert.style.display = 'none';
+                    }
+                });
+            });
+            
+            // 用户名验证：只能输入字母和数字
+            const usernameInput = document.getElementById('username');
+            usernameInput.addEventListener('input', function() {
+                const value = this.value;
+                const alphanumeric = /^[a-zA-Z0-9]*$/;
+                
+                if (!alphanumeric.test(value)) {
+                    // 移除非字母数字字符
+                    this.value = value.replace(/[^a-zA-Z0-9]/g, '');
+                }
+            });
+            
+            // 表单提交处理
+            const loginForm = document.getElementById('loginForm');
+            const loginBtn = document.getElementById('loginBtn');
+            
+            loginForm.addEventListener('submit', function() {
+                loginBtn.disabled = true;
+                loginBtn.textContent = '登录中...';
+            });
+        });
+    </script>
+</body>
+</html>

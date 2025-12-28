@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}提交日报{% endblock %}
+
+{% block extra_css %}
+<!-- Quill编辑器样式 -->
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<style>
+    .ql-editor {
+        min-height: 300px;
+        font-size: 15px;
+    }
+    
+    .ql-toolbar {
+        border-radius: 8px 8px 0 0;
+        background-color: #f8f9fa;
+    }
+    
+    .ql-container {
+        border-radius: 0 0 8px 8px;
+    }
+    
+    .project-info {
+        background-color: #ffffff;
+        color: #333333;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border: 1px solid #e9ecef;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    
+    .workflow-info {
+        background-color: #e3f2fd;
+        border-left: 4px solid #2196f3;
+        padding: 15px;
+        border-radius: 0 8px 8px 0;
+        margin-bottom: 20px;
+    }
+    
+    .role-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        background-color: #f44336;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="h3 mb-0">
+                    <i class="bi bi-journal-text me-2 text-primary"></i>提交日报
+                </h2>
+                <div>
+                    <span class="role-badge">{{ current_user.role }}</span>
+                    {% if current_user.department %}
+                    <span class="badge bg-info text-white ms-2">{{ current_user.department.name }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 工作流提示 -->
+            <div class="workflow-info">
+                <h6 class="mb-2"><i class="bi bi-info-circle me-2"></i>审批工作流说明</h6>
+                <div class="small">
+                    {% if current_user.role == '实习生' %}
+                    您的日报将按以下流程审批：<strong>导师审批 → 项目经理审批 → 项目群经理审批 → 行业总监审批</strong>
+                    {% elif current_user.role in ['实施顾问', '项目经理'] %}
+                    您的日报将按以下流程审批：<strong>项目经理审批 → 项目群经理审批 → 行业总监审批</strong>
+                    {% elif current_user.role == '项目群经理' %}
+                    您的日报将按以下流程审批：<strong>行业总监审批</strong>
+                    {% elif current_user.role in ['部门经理', '行业总监', '超级管理员'] %}
+                    您的日报将直接提交并自动审批通过
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 项目信息卡片 -->
+            {% if current_user.role in ['项目经理', '项目群经理'] %}
+            <div class="project-info">
+                <h6 class="mb-2"><i class="bi bi-briefcase me-2"></i>项目管理信息</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="small">您负责的项目数量</div>
+                        <div class="h5 mb-0">{{ managed_projects|length }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small">项目成员总数</div>
+                        <div class="h5 mb-0">{{ project_members_count }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- 提交表单 -->
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data" id="dailyReportForm">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label for="date" class="form-label fw-semibold">
+                                    <i class="bi bi-calendar-event me-2 text-primary"></i>日期
+                                </label>
+                                {{ form.date(class="form-control form-control-lg", value=today) }}
+                                {% if form.date.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.date.errors %}
+                                    <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <label for="project_id" class="form-label fw-semibold">
+                                    <i class="bi bi-briefcase me-2 text-primary"></i>所属项目
+                                </label>
+                                {{ form.project_id(class="form-select form-select-lg") }}
+                                {% if form.project_id.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.project_id.errors %}
+                                    <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <div class="form-text">请选择您当前参与的项目</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-file-earmark-text me-2 text-primary"></i>今日工作内容
+                            </label>
+                            <div class="border rounded-3 overflow-hidden" style="height: 300px;">
+                                <div id="editor"></div>
+                            </div>
+                            {{ form.content(id="content", style="display:none;") }}
+                            <div class="form-text">支持富文本编辑，可添加格式、列表、链接等</div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-list-check me-2 text-primary"></i>明日工作计划
+                            </label>
+                            <div class="border rounded-3 overflow-hidden" style="height: 200px;">
+                                <div id="planEditor"></div>
+                            </div>
+                            {{ form.plan(id="plan", style="display:none;") }}
+                            <div class="form-text">请简要说明明日的工作计划</div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="summary" class="form-label fw-semibold">
+                                <i class="bi bi-chat-square-text me-2 text-primary"></i>工作总结与问题
+                            </label>
+                            {{ form.summary(class="form-control", rows="4", placeholder="请总结今日工作成果，记录遇到的问题和需要的支持...") }}
+                            {% if form.summary.errors %}
+                            <div class="text-danger mt-1">
+                                {% for error in form.summary.errors %}
+                                <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="attachments" class="form-label fw-semibold">
+                                <i class="bi bi-paperclip me-2 text-primary"></i>附件
+                            </label>
+                            {{ form.attachments(class="form-control", multiple="true") }}
+                            <div class="form-text">可上传多个附件，单个文件大小不超过10MB</div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('main.daily.my_reports') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>返回列表
+                            </a>
+                            <div>
+                                <button type="submit" name="action" value="save" class="btn btn-outline-primary btn-lg me-2">
+                                    <i class="bi bi-save me-2"></i>保存草稿
+                                </button>
+                                <button type="submit" name="action" value="submit" class="btn btn-primary btn-lg px-5">
+                                    <i class="bi bi-send me-2"></i>提交日报
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var quill = new Quill('#editor', {
+            theme: 'snow',
+            placeholder: '请输入今日工作内容...',
+            modules: {
+                toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],
+                    ['blockquote', 'code-block'],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    [{ 'color': [] }, { 'background': [] }],
+                    ['link', 'image'],
+                    ['clean']
+                ]
+            }
+        });
+        
+        var planQuill = new Quill('#planEditor', {
+            theme: 'snow',
+            placeholder: '请输入明日工作计划...',
+            modules: {
+                toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline'],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    ['clean']
+                ]
+            }
+        });
+        
+        document.querySelector('form').onsubmit = function() {
+            document.getElementById('content').value = quill.root.innerHTML;
+            document.getElementById('plan').value = planQuill.root.innerHTML;
+        };
+    });
+</script>
+{% endblock %}
