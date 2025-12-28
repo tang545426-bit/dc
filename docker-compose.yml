@@ -5,10 +5,31 @@ services:
     build: .
     volumes:
       - ./app:/app/app
+      - ./logs:/app/logs
     ports:
-      - "5000:5000"  # 直接暴露 Flask 端口，便于调试
+      - "5000:5000"
     environment:
-      DATABASE_URL: mysql://root:liliao1122@localhost:3306/daily_report
+      DATABASE_URL: mysql://root:liliao1122@db:3306/daily_report
+      FLASK_ENV: production
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init_production_database.py:/docker-entrypoint-initdb.d/init_database.py
+    environment:
+      MYSQL_ROOT_PASSWORD: liliao1122
+      MYSQL_DATABASE: daily_report
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
 
   nginx:
     image: nginx:latest
@@ -16,6 +37,10 @@ services:
       - "80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./app/static:/app/app/static
+      - ./app/static:/app/app/static:ro
     depends_on:
       - web
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
